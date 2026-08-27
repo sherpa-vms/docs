@@ -1,0 +1,66 @@
+---
+title: "How sherpa's AI works"
+description: "An overview of the AI systems inside sherpa: the demand intake agent, the classification engine, reclassification, and compliance evaluation."
+---
+
+AI runs through sherpa's core workflow rather than sitting beside it. This section covers what each AI system does and how they connect. The decisions these systems inform carry legal and financial weight, so their outputs have to be explainable, reproducible, and auditable.
+
+## The AI systems
+
+<CardGroup cols={2}>
+  <Card title="Demand intake agent" icon="comments" href="/ai/demand-intake-agent">
+    The conversational agent that turns a plain-language need into a structured requisition on a live canvas.
+  </Card>
+  <Card title="Classification engine" icon="scale-balanced" href="/ai/classification-engine">
+    Decides contingent labor vs. freelancer vs. SOW using explainable statistical inference.
+  </Card>
+  <Card title="Reclassification" icon="rotate" href="/ai/reclassification">
+    Lets users challenge and revise a verdict, with deterministic recomputation and a full audit trail.
+  </Card>
+  <Card title="Compliance evaluation" icon="shield-check" href="/ai/compliance-evaluation">
+    Retrieval-augmented legal screening that produces cited GREEN / AMBER / RED verdicts.
+  </Card>
+</CardGroup>
+
+## How they fit together
+
+<Steps>
+  <Step title="The intake agent gathers signal">
+    During a conversation, the intake agent extracts structured answers and hands them to the classification engine.
+  </Step>
+  <Step title="The classification engine decides the class">
+    It combines a job-title prior with the answers to produce a class and a confidence score. Weak evidence yields *undetermined* rather than a guess.
+  </Step>
+  <Step title="Users can reclassify">
+    If a user disagrees, reclassification explains which answers anchored the verdict and recomputes deterministically when they revise it.
+  </Step>
+  <Step title="Compliance evaluates the engagement">
+    A retrieval-augmented pipeline screens the engagement against the relevant law and returns cited risk indicators and a zone.
+  </Step>
+</Steps>
+
+## Design principles
+
+<AccordionGroup>
+  <Accordion title="Explainable">
+    Where a decision carries legal weight (classification and compliance), sherpa uses structured, inspectable reasoning. Classification is statistical inference with per-answer evidence contributions. Compliance findings cite the exact legal provisions they rest on. You can always see why.
+  </Accordion>
+  <Accordion title="Reproducible and audit-ready">
+    A classification verdict persists its inputs, evidence, and version stamps, so it can be recomputed exactly. Compliance verdicts store their full input and output. That is what lets sherpa answer a regulator's "why?" years later.
+  </Accordion>
+  <Accordion title="Honest about uncertainty">
+    sherpa says *undetermined* when the evidence is thin rather than manufacture false confidence. Confidence is capped so a single answer can never look decisive on its own.
+  </Accordion>
+  <Accordion title="Human in the loop">
+    AI proposes; people decide. Users accept, modify, or reject every proposal. Manual overrides of a classification require a written reason and trigger four-eyes review.
+  </Accordion>
+  <Accordion title="Deterministic where it counts">
+    The math that turns evidence into a verdict is deterministic. The LLM extracts and explains signal; the scoring is reproducible code, not a model sampling.
+  </Accordion>
+</AccordionGroup>
+
+## The technology underneath
+
+sherpa's agents and workflows run on **[Mastra](https://mastra.ai)**, an agent framework, as a dedicated service. A centralized AI layer routes every model call through one gateway, so the platform can pick the right model per task: larger models for reasoning-heavy evaluation, smaller ones for high-volume extraction. App code never touches provider SDKs directly.
+
+For how these AI results are stored, secured, and orchestrated, see [Platform & architecture](/architecture/overview).

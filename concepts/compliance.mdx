@@ -1,0 +1,137 @@
+---
+title: "Compliance"
+description: "How sherpa screens each engagement against jurisdiction-specific labor law and produces a cited, auditable verdict."
+---
+
+Compliance screening turns a classified engagement into a defensible decision. Once an engagement's [class](/concepts/classification) is known, sherpa checks it against the labor law that applies, flagging risk before the engagement goes live rather than after an audit.
+
+Screening has the strongest support for **German** labor law: the *Arbeitnehmerüberlassungsgesetz (AÜG)* governing agency-supplied labor, and **Scheinselbständigkeit**, sham self-employment where a nominal freelancer is really an employee in disguise.
+
+This page explains what compliance screening is: the zones, the indicators, and why every finding is cited and auditable. For the engineering of the pipeline, see [Compliance evaluation](/ai/compliance-evaluation).
+
+## Why it matters
+
+Misclassification isn't a paperwork error. In Germany it carries material penalties and **retroactive social-security liability**. The employer can be held liable for years of unpaid social contributions, plus fines, when a "freelancer" or a mis-run agency worker is reclassified as an employee.
+
+The **Deutsche Rentenversicherung (DRV)**, the federal pension insurer, audits companies specifically for this. The question is always the same: why was this engagement set up the way it was, and can you show your work? sherpa keeps that answer on the record for every engagement.
+
+<Warning>
+Compliance risk is about how work is actually performed, not what the contract says. A well-drafted freelance agreement doesn't protect against a Scheinselbständigkeit finding if the worker is integrated and directed like an employee.
+</Warning>
+
+## The verdict: three zones
+
+Every compliance check resolves to one of three zones. The zone is the headline; the indicators underneath explain it.
+
+| Zone | Meaning |
+| --- | --- |
+| <span style={{color: "#16a34a"}}>**GREEN**</span> | No material risk indicators. The engagement looks compliant as scoped. |
+| <span style={{color: "#d97706"}}>**AMBER**</span> | Intermediate risk: potential violations that warrant review, or a RED verdict downgraded after adversarial critique. |
+| <span style={{color: "#dc2626"}}>**RED**</span> | A likely violation. The engagement shouldn't proceed without correction. |
+
+The zone is produced deterministically from the indicators, so the same evidence always yields the same zone. That's a requirement for reproducibility under audit.
+
+## The screening pipeline
+
+A compliance check is a four-stage pipeline, each stage with a distinct job.
+
+<Steps>
+  <Step title="Retrieve" icon="magnifying-glass">
+    A retrieval-augmented pipeline pulls the most relevant legal provisions from a **compliance knowledge base**, a corpus of ingested legal sources. Only genuinely relevant law enters the evaluation.
+  </Step>
+  <Step title="Evaluate" icon="scale-balanced">
+    An AI evaluator reads the engagement against the retrieved law and identifies risk **indicators** across roughly a dozen legal dimensions. Each indicator carries a direction, a severity, reasoning, and a citation to the law it rests on.
+  </Step>
+  <Step title="Score" icon="calculator">
+    A deterministic scorer maps the set of indicators to a single zone. No AI judgment enters here; the same indicators always score the same way.
+  </Step>
+  <Step title="Critique" icon="user-shield">
+    An adversarial self-critique reviews every RED verdict. It can only downgrade RED to AMBER, and only with explicit counter-reasoning. It can never upgrade a verdict or manufacture severity.
+  </Step>
+</Steps>
+
+<Note>
+The one-directional critique is intentional. A model that could talk itself up to RED, or down without justification, would be unreliable. Allowing only a justified RED-to-AMBER downgrade guards against false alarms without quietly softening real risk.
+</Note>
+
+## Indicators: the anatomy of a finding
+
+An **indicator** is a single, discrete finding within a check. The evaluator produces indicators across roughly twelve legal dimensions:
+
+<CardGroup cols={3}>
+  <Card title="Employment classification" icon="id-badge" />
+  <Card title="Tenure" icon="calendar" />
+  <Card title="Licensing" icon="certificate" />
+  <Card title="Integration" icon="diagram-project" />
+  <Card title="Pay compliance" icon="money-bill" />
+  <Card title="Contract type" icon="file-signature" />
+  <Card title="Former employee" icon="user-clock" />
+  <Card title="Data protection" icon="lock" />
+  <Card title="Health & safety" icon="helmet-safety" />
+  <Card title="Works council" icon="people-group" />
+  <Card title="Working time" icon="clock" />
+  <Card title="Commercial compliance" icon="handshake" />
+</CardGroup>
+
+Each indicator has four parts:
+
+| Field | Values / description |
+| --- | --- |
+| **Direction** | `VIOLATION`, `POTENTIAL_VIOLATION`, or `COMPLIANT` |
+| **Severity** | `HIGH`, `MEDIUM`, or `LOW` |
+| **Reasoning** | A plain-language explanation of why this dimension is or isn't at risk |
+| **Citation** | A reference to the specific provision retrieved in stage 1 |
+
+## Findings always cite real law
+
+Every indicator points back to an actual provision the retrieval stage surfaced from the knowledge base. Findings are **never fabricated**. The evaluator doesn't invent a statute or paraphrase from memory. If the law wasn't retrieved, it isn't cited.
+
+That's what makes a verdict defensible rather than merely plausible. A reviewer, an auditor, or the DRV can follow every finding to the text it rests on.
+
+## Everything is auditable
+
+<CardGroup cols={2}>
+  <Card title="Full input and output persisted" icon="database">
+    Every verdict's complete input and output is stored, so any past check can be re-examined exactly as it was produced.
+  </Card>
+  <Card title="Reproducible by design" icon="rotate">
+    Retrieved law plus deterministic scoring means the same evidence yields the same zone. A check can be reproduced, not just re-run.
+  </Card>
+</CardGroup>
+
+With the [intake snapshot](/concepts/engagement-lifecycle) and the [workflow audit log](/concepts/workflows), this gives a continuous, on-the-record answer to why an engagement was compliant.
+
+## Regulatory context
+
+<AccordionGroup>
+  <Accordion title="AÜG (Arbeitnehmerüberlassungsgesetz)">
+    The German Temporary Employment Act, governing agency-supplied (contingent) labor. It requires the supplying agency to hold a permit (*Erlaubnis*), caps assignment duration, and mandates equal pay. Running agency labor without these controls is a violation with material penalties.
+  </Accordion>
+  <Accordion title="Scheinselbständigkeit">
+    "Sham self-employment": a worker engaged as a freelancer who in practice functions as an employee, integrated into the team, taking direction, carrying no entrepreneurial risk. It's the central risk freelancer screening catches.
+  </Accordion>
+  <Accordion title="DRV (Deutsche Rentenversicherung)">
+    The German federal pension insurer, which audits companies for misclassification and can impose retroactive social-security liability. sherpa's stored evidence and reproducible verdicts answer these audits directly.
+  </Accordion>
+</AccordionGroup>
+
+## Managing the knowledge base
+
+Screening quality depends on the legal corpus it retrieves from. **Admins can manage the compliance knowledge sources**, the ingested legal texts the retrieval stage draws on, so the knowledge base stays current as law changes. See [Administration](/guides/administration).
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Compliance evaluation" icon="wand-magic-sparkles" href="/ai/compliance-evaluation">
+    The engineering of the retrieve, evaluate, score, critique pipeline.
+  </Card>
+  <Card title="Engagement classification" icon="scale-balanced" href="/concepts/classification">
+    How the class is decided: the input that determines which rules apply.
+  </Card>
+  <Card title="The engagement lifecycle" icon="route" href="/concepts/engagement-lifecycle">
+    Where compliance screening sits in the end-to-end flow.
+  </Card>
+  <Card title="Glossary" icon="book" href="/concepts/glossary">
+    Definitions for AÜG, Scheinselbständigkeit, DRV, zones, and indicators.
+  </Card>
+</CardGroup>

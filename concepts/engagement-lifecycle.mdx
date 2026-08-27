@@ -1,0 +1,89 @@
+---
+title: "The engagement lifecycle"
+description: "How an engagement moves through sherpa, from a hiring manager's first sentence to a live, compliant, sourced engagement."
+---
+
+The **engagement** is the central object in sherpa. Classification results, requisition details, compliance verdicts, supplier proposals, and workflow state all hang off a single engagement as it moves through its lifecycle.
+
+This page walks that lifecycle end to end. Each phase links to a deeper concept or guide.
+
+## Overview
+
+<Steps>
+  <Step title="Demand intake" icon="comments">
+    A hiring manager describes a need conversationally. sherpa builds a structured requisition on a live canvas beside the chat. See [Demand intake](/guides/demand-intake)
+  </Step>
+  <Step title="Classification" icon="scale-balanced">
+    sherpa decides the engagement class (contingent labor, freelancer, or SOW) with an explainable confidence score. See [Classification](/concepts/classification)
+  </Step>
+  <Step title="Scoping" icon="list-check">
+    sherpa gathers the details specific to the class: responsibilities, seniority, skills, budget, and dates for contingent work; deliverables and milestones for an SOW.
+  </Step>
+  <Step title="Compliance" icon="shield-check">
+    The engagement is screened against jurisdiction-specific labor law, producing a GREEN / AMBER / RED verdict with cited indicators. See [Compliance](/concepts/compliance)
+  </Step>
+  <Step title="Requisition & submit" icon="paper-plane">
+    The requisition is finalized and submitted. Submission freezes an immutable intake snapshot and instantiates the engagement's workflow.
+  </Step>
+  <Step title="Sourcing" icon="share-nodes">
+    The requisition is released to suppliers through a tiered distribution strategy. Suppliers propose candidates; the buyer compares, negotiates, and awards. See [Suppliers & sourcing](/concepts/suppliers-and-sourcing)
+  </Step>
+  <Step title="Engagement" icon="briefcase">
+    A template-driven workflow coordinates approvals, onboarding, and the live engagement, recording every action. See [Workflows](/concepts/workflows)
+  </Step>
+</Steps>
+
+## Phase by phase
+
+### 1. Demand intake
+
+Intake begins with a single sentence, like "I need a senior backend engineer for six months." sherpa opens a conversation and, beside it, a **canvas** of structured blocks that fills in as the conversation progresses.
+
+Instead of a long form, the hiring manager answers targeted questions. sherpa extracts the answers into fields, drafts documents (a job description) from your templates, and proposes edits the user can accept or refine. The canvas is the single, editable source of truth for the engagement's data.
+
+### 2. Classification
+
+As soon as there's enough signal, sherpa classifies the engagement into one of three classes: **contingent labor**, **freelancer**, or **SOW**. This is the pivotal decision. It drives the compliance rules, the remaining scoping questions, and how the work is sourced.
+
+Classification isn't a black-box label. sherpa combines a prior from the job title with evidence from the user's answers, and returns a class and a confidence score, backed by the specific evidence that produced it. If the evidence is weak, it returns **undetermined** instead of guessing. Users can challenge a verdict and [reclassify](/ai/reclassification).
+
+### 3. Scoping
+
+With the class known, sherpa gathers class-specific detail:
+
+- **Contingent labor**: primary responsibilities, seniority, required and nice-to-have skills, country, work arrangement, budget, and currency.
+- **SOW**: objective, scope of work, deliverables, milestones (with target dates and payment amounts), and any assumptions or constraints.
+
+Scoping is gated on the required fields, so an engagement can't advance half-defined.
+
+### 4. Compliance
+
+sherpa screens the engagement against the relevant labor law, with deep support for German AÜG and Scheinselbständigkeit risk. A retrieval-augmented engine pulls the relevant legal provisions, an evaluator identifies risk **indicators** across a dozen legal dimensions, and a deterministic scorer produces a **GREEN / AMBER / RED** zone. Every finding cites the law it rests on. See [Compliance](/concepts/compliance).
+
+### 5. Requisition and submission
+
+The user reviews the finished requisition and submits. Two things happen atomically:
+
+<Card title="Immutable snapshot" icon="camera">
+All intake data is frozen into an **intake snapshot**, a permanent record of the creation-time evidence. Later corrections are journaled separately and never overwrite it, preserving a clean audit trail.
+</Card>
+
+<Card title="Workflow instantiation" icon="diagram-project">
+The engagement's **workflow** is instantiated from a template, materializing the steps and gates it will move through. See [Workflows](/concepts/workflows).
+</Card>
+
+### 6. Sourcing
+
+Now the requisition goes to market. A configurable **supplier distribution strategy** controls which suppliers see the opportunity and when. Tier 1 gets first access; later tiers open after a delay or on manual release. Suppliers propose candidate workers with pricing. The buyer compares proposals side by side, negotiates terms (with AI assistance), schedules interviews, and awards. See [Suppliers & sourcing](/concepts/suppliers-and-sourcing).
+
+### 7. Engagement
+
+Throughout, the **workflow engine** coordinates the human and automated steps: approvals, resolutions, onboarding. It uses role-based assignment, reject-and-resolve loops, and multi-approver fan-in. Every step transition is written to an append-only audit log. See [Workflows](/concepts/workflows).
+
+## The audit trail runs through everything
+
+sherpa is built for defensibility. The intake snapshot freezes creation-time evidence. The property store journals every later change with who and why. Classification verdicts are reproducible from stored telemetry. Compliance findings cite their sources. The workflow engine logs every action. So when a regulator asks why an engagement was set up a given way, the answer is on the record.
+
+<Note>
+The exact phases an engagement moves through after submission are defined by your organization's **workflow template**, not hard-coded. Admins configure templates in settings. See [Administration](/guides/administration).
+</Note>

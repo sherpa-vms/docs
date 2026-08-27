@@ -1,0 +1,126 @@
+---
+title: "Security & multi-tenancy"
+description: "How WorkOS auth, organization and supplier user types, and PostgreSQL Row-Level Security keep tenant data isolated in the database, fail-closed."
+---
+
+sherpa is multi-tenant: many organizations and suppliers share one database and one API. Tenant isolation is the system's most important guarantee, so sherpa doesn't leave it to hand-written query filters. **PostgreSQL Row-Level Security (RLS)** enforces it in the database, from an authenticated request context on every call.
+
+This page covers the request auth chain, the two user types, and how RLS makes cross-tenant leaks structurally impossible.
+
+## Authentication
+
+sherpa uses **WorkOS AuthKit** for identity, with SSO and multi-organization support. The [API](/architecture/overview) is **NestJS on Fastify**. Requests run through a chain of guards before reaching a controller.
+
+<Steps>
+  <Step title="JwtAuthGuard validates the caller" icon="key">
+    The guard validates a WorkOS-issued JWT. The payload carries `userId`, `workosUserId`, `email`, `roles`, and `organizationIds`. As a fallback it supports **API-key auth**: a bearer token is hashed, looked up, and mapped to a user, so machine clients authenticate the same way. Endpoints marked `@Public()` (health checks, invite acceptance) skip this step.
+  </Step>
+  <Step title="Context guards resolve membership" icon="user-check">
+    `OrgContextGuard` resolves the caller's organization membership; `SupplierContextGuard` does the equivalent for supplier users. Whichever applies establishes the tenant context for the request.
+  </Step>
+  <Step title="Session variables are set" icon="database">
+    The context guard sets PostgreSQL **session variables** on the request's connection: `app.user_id`, `app.user_type` (`'organization'` or `'supplier'`), and `app.organization_ids` (a `uuid[]`). RLS policies read these variables.
+  </Step>
+  <Step title="RBAC is checked where required" icon="shield-halved">
+    On protected endpoints, `@Roles()` and `RoleGuard` check the request's roles. Admin-only configuration endpoints return **403** without the `admin` role.
+  </Step>
+  <Step title="Queries run, scoped automatically" icon="filter">
+    Controllers and services run their queries. RLS filters every row to the caller's tenant; the service code adds no tenant filter itself.
+  </Step>
+</Steps>
+
+## Two user types
+
+sherpa has two kinds of authenticated user, and RLS scopes them differently.
+
+<CardGroup cols={2}>
+  <Card title="Organization users" icon="building">
+    Members of an organization, linked through `organization_members` with a role of **admin**, **hiring_manager**, or **approver**. They create engagements, run intake, review sourcing, and act on workflow steps. Their `app.user_type` is `'organization'` and `app.organization_ids` lists the orgs they belong to.
+  </Card>
+  <Card title="Supplier users" icon="handshake">
+    Members of a supplier company. They manage the worker roster and respond to opportunities routed to them. Their `app.user_type` is `'supplier'`, and RLS scopes them to their supplier's rows rather than an organization's.
+  </Card>
+</CardGroup>
+
+See the [user roles table](/concepts/glossary) for what each role can do in the product.
+
+## Multi-tenancy via Row-Level Security
+
+Every customer-facing table carries an `organizationId` (or a supplier reference) and is protected by an RLS policy. A policy filters rows by the current session's tenant, so a query written with **no tenant clause at all** still returns only the caller's data.
+
+```sql
+-- Illustrative. Enable RLS and scope rows by the session's org ids.
+ALTER TABLE engagements ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY engagements_tenant_isolation ON engagements
+  USING (
+    organization_id = ANY (
+      current_setting('app.organization_ids')::uuid[]
+    )
+  );
+```
+
+Because the filter lives in the database, it applies to every query against the table, from every code path.
+
+<Warning>
+**Never add a manual `organizationId` `WHERE` clause.** RLS handles tenant scoping; a hand-written filter is redundant, and misleading if it drifts from the policy. The rule you *must* follow is the inverse: **always set the RLS session variables before running queries.** The context guards do this on every request.
+</Warning>
+
+### Why RLS instead of query filters
+
+Filtering by hand is a single point of failure: one forgotten `WHERE organizationId = ?` leaks another tenant's data, and that mistake is easy to make and hard to catch in review. RLS moves the guarantee down a layer, as defense in depth:
+
+<CardGroup cols={2}>
+  <Card title="Fail-closed" icon="lock">
+    If the session variables aren't set, the policy matches nothing. The query returns no rows rather than every row, so a misconfigured request leaks nothing.
+  </Card>
+  <Card title="Buggy queries can't leak" icon="bug-slash">
+    A query with a mistake in its own filtering still can't cross a tenant boundary, because the database applies the policy on top of whatever the query asks for.
+  </Card>
+  <Card title="Uniform by construction" icon="grip-lines">
+    Every table, code path, and ORM call inherits the same rule. There's no per-query discipline to enforce in review.
+  </Card>
+  <Card title="One place to reason about" icon="magnifying-glass">
+    Isolation is defined in the schema, not scattered across services, so it's auditable in one place.
+  </Card>
+</CardGroup>
+
+## Bypassing RLS for system work
+
+Some work runs outside a single tenant's request context: maintenance, background jobs, invite acceptance. For these, sherpa provides explicit, named context wrappers rather than ad-hoc credentials. Using one is a deliberate, visible choice.
+
+| Context | When it's used | Effect |
+| --- | --- | --- |
+| `withAdminContext` | Maintenance and system operations | Sets an admin role, allowing cross-tenant system work |
+| `withOrgContext` | A [background job](/architecture/background-jobs) scoped to a known org | Runs with that org's tenant context set |
+| `withInviteTokenContext` | Magic-link supplier invite acceptance | Grants the narrow access needed to accept an invite before the user has a full session |
+
+<Note>
+These wrappers exist because RLS is fail-closed: system code can't touch cross-tenant data unless it opts into an explicit context. The default, no context, is the safe one.
+</Note>
+
+## Role-based access control
+
+Authentication answers *who are you*; RBAC answers *what may you do*. Roles travel in the JWT (`roles`) and are checked by `RoleGuard` where an endpoint declares `@Roles()`.
+
+- **admin**: full access, including organization configuration such as the job catalog, templates, legal entities, cost centers, workflows, supplier distribution, users, and API keys.
+- **hiring_manager** and **approver**: create and manage engagements, run intake, review sourcing, and act on assigned workflow steps.
+
+Admin-only configuration endpoints return **403** to non-admins. RBAC and RLS are complementary: RBAC gates *which operations* a user may perform; RLS scopes *which rows* those operations can touch.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Data model" icon="database" href="/architecture/data-model">
+    The entities protected by RLS, and how `organizationId` threads through them.
+  </Card>
+  <Card title="Background jobs" icon="gears" href="/architecture/background-jobs">
+    How out-of-band work runs under `withOrgContext` and friends.
+  </Card>
+  <Card title="Authentication (API)" icon="key" href="/api-reference/authentication">
+    Getting a token and calling the API as a machine client.
+  </Card>
+  <Card title="Architecture overview" icon="sitemap" href="/architecture/overview">
+    Where security sits in the wider system.
+  </Card>
+</CardGroup>

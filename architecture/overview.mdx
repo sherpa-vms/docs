@@ -1,0 +1,80 @@
+---
+title: "Architecture overview"
+description: "How sherpa is built: the monorepo, the stack, the services, and how they fit together."
+---
+
+This section is for engineers who want to understand how sherpa is built. For the AI systems specifically, see [How the AI works](/ai/overview).
+
+## The shape of the system
+
+sherpa is a **Turborepo monorepo** built with **Bun**. It contains several deployable apps and a set of shared packages.
+
+<CardGroup cols={2}>
+  <Card title="Web app" icon="browser">
+    **Next.js (App Router), React, TypeScript.** The buyer and supplier workspaces. State via Redux Toolkit + RTK Query; auth via WorkOS AuthKit.
+  </Card>
+  <Card title="API" icon="server">
+    **NestJS on Fastify.** A modular monolith exposing the REST API, with Drizzle ORM over PostgreSQL and Postgres Row-Level Security for tenancy.
+  </Card>
+  <Card title="AI agent service" icon="robot">
+    **Mastra.** Hosts the demand-intake, classification, and compliance agents and workflows. Runs as its own service with its own database.
+  </Card>
+  <Card title="Shared packages" icon="cubes">
+    Shared types and DTOs, the AI gateway, UI components, and test utilities, consumed across apps.
+  </Card>
+</CardGroup>
+
+## The stack
+
+| Layer | Technology |
+| --- | --- |
+| Runtime and build | Bun, Turborepo, TypeScript (strict) |
+| Frontend | Next.js (App Router), React, Redux Toolkit + RTK Query, Tailwind CSS, shadcn/ui |
+| Backend | NestJS, Fastify, Zod |
+| Database | PostgreSQL with pgvector, Drizzle ORM, Row-Level Security |
+| AI | Mastra (agents/workflows), a centralized AI gateway, retrieval-augmented compliance |
+| Background jobs | Inngest (event-driven, durable workflows) |
+| Auth | WorkOS AuthKit (SSO, multi-org) |
+| Testing | Vitest (unit/integration, Testcontainers), Playwright (E2E) |
+
+## How a request flows
+
+<Steps>
+  <Step title="The browser calls the API">
+    The web app makes type-safe calls (RTK Query, generated from the OpenAPI schema) with a WorkOS-issued token.
+  </Step>
+  <Step title="Guards establish context">
+    The API validates the token, resolves the user's organization or supplier membership, and sets Postgres session variables that drive Row-Level Security.
+  </Step>
+  <Step title="Row-Level Security scopes the data">
+    Database policies filter each query to the caller's tenant, not hand-written `WHERE` clauses. See [Security & multi-tenancy](/architecture/security).
+  </Step>
+  <Step title="AI and background work run out of band">
+    Long-running work like classification, compliance, and supplier distribution is handled by the Mastra agent service and Inngest jobs, streaming results back to the UI. See [Background jobs](/architecture/background-jobs).
+  </Step>
+</Steps>
+
+## Cross-cutting foundations
+
+<CardGroup cols={2}>
+  <Card title="Security & multi-tenancy" icon="lock" href="/architecture/security">
+    How WorkOS auth, org/supplier user types, and Postgres RLS keep every tenant's data isolated.
+  </Card>
+  <Card title="The workflow engine" icon="diagram-project" href="/architecture/workflow-engine">
+    The durable, template-driven engine that runs engagements after intake: steps, actions, gates, and audit.
+  </Card>
+  <Card title="Background jobs" icon="gears" href="/architecture/background-jobs">
+    Inngest-driven orchestration: supplier distribution waterfalls, syncs, and evaluations.
+  </Card>
+  <Card title="Data model" icon="database" href="/architecture/data-model">
+    The core entities (organizations, engagements, suppliers, workers) and how they relate.
+  </Card>
+</CardGroup>
+
+## Deployment
+
+The API deploys to Railway, the web app to Vercel, and the database is managed PostgreSQL. Production and staging track the `main` and `develop` branches respectively.
+
+<Note>
+This documentation describes the system conceptually. For the exact, current API surface, see the [API reference](/api-reference/introduction), generated from sherpa's OpenAPI specification.
+</Note>

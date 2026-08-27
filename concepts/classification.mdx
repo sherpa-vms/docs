@@ -1,0 +1,118 @@
+---
+title: "Engagement classification"
+description: "How sherpa decides whether an engagement is contingent labor, a freelancer, or an SOW, the distinction that drives compliance and sourcing."
+---
+
+Classification is the pivotal decision in every engagement. Before sherpa can screen for compliance risk, ask the right scoping questions, or route work to suppliers, it has to answer one question: **how is this worker being engaged?**
+
+Each engagement is placed into one of three mutually exclusive classes. The class isn't a reporting label. It changes which compliance rules apply, which questions intake asks next, and how the requisition is sourced. Getting it wrong is where legal and financial exposure comes from.
+
+This page explains what the classes are and why the distinction matters. For how sherpa infers a class (the priors, signal extraction, and confidence scoring), see [The classification engine](/ai/classification-engine).
+
+## The three classes
+
+<CardGroup cols={3}>
+  <Card title="Contingent labor" icon="users">
+    A worker supplied by a staffing agency and integrated into the client team, working under the client's direction and control. Germany: *Arbeitnehmerüberlassung (AÜG)*.
+  </Card>
+  <Card title="Freelancer" icon="user">
+    A self-employed individual contracted directly, who controls their own means and schedule and carries their own entrepreneurial risk. Germany: *solo-selbstständige Tätigkeit* (§611a BGB).
+  </Card>
+  <Card title="SOW" icon="file-contract">
+    A statement of work: an outcome contract where the vendor owns delivery and bears the delivery risk. Germany: *Werkvertrag*.
+  </Card>
+</CardGroup>
+
+The classes are **mutually exclusive**. An engagement is exactly one of them. The difference comes down to two axes: who supplies and directs the worker, and who carries the risk if the work goes wrong.
+
+### Comparing the classes
+
+| | Contingent labor | Freelancer | SOW |
+| --- | --- | --- | --- |
+| **Worker source** | Supplied by a staffing agency | Contracted directly by the client | Delivered by a vendor's own staff |
+| **Client control** | High. Worker takes direction from the client, embedded in the team | Low. Freelancer controls their own means and schedule | None over individuals. Client defines the outcome, not the how |
+| **Risk allocation** | Client directs the work; agency handles employment | Freelancer bears their own business risk | Vendor bears delivery risk |
+| **Compliance exposure** | AÜG: permit, duration cap, equal pay | Scheinselbständigkeit (sham self-employment) | Reclassification as disguised labor if the "outcome" is really a body |
+| **Cost model** | Time-based (hourly or daily rate via agency) | Time- or deliverable-based, paid directly | Fixed price tied to deliverables and milestones |
+
+## Why the contingent-vs-SOW line matters most
+
+The hardest, highest-stakes boundary is between **contingent labor** and **SOW**. On paper an SOW is an outcome contract with a vendor, and contingent labor is a body supplied to work under your direction. But an SOW that is really just people sitting in your team, taking your instructions day to day, is disguised labor leasing.
+
+If a regulator or court looks past the contract wording and sees an integrated, directed worker, the engagement is treated as contingent labor that lacked the required AÜG permit and controls. That means penalties and retroactive social-security liability. So sherpa classifies on the substance of the working relationship, not the contract type someone selected.
+
+<Warning>
+The label on a contract doesn't decide the class. German labor law, like most jurisdictions, looks at how the work is actually performed. A "Werkvertrag" staffed like leased labor is still leased labor to the DRV. See [Compliance](/concepts/compliance).
+</Warning>
+
+## Undetermined: when the evidence isn't enough
+
+Sometimes intake hasn't surfaced enough signal to choose confidently. Then sherpa returns a fourth status, **undetermined**, rather than picking the most likely class and moving on.
+
+This is deliberate. A wrong-but-confident classification quietly sends the engagement down the wrong compliance path and asks the wrong scoping questions. An honest "undetermined" prompts the user for the missing detail and keeps the decision defensible.
+
+<Note>
+`undetermined` is a status, not a fourth class. It means "not enough evidence yet," and it resolves to one of the three real classes once more information is gathered.
+</Note>
+
+## Classification is explainable, not a black box
+
+Every verdict comes with its reasoning: the class, a confidence score, and the specific evidence that produced it. This matters for two reasons.
+
+<CardGroup cols={2}>
+  <Card title="Auditable" icon="clipboard-check">
+    A verdict can be reconstructed from stored evidence. When the DRV asks why an engagement was set up as it was, the answer is on the record, not "the model said so."
+  </Card>
+  <Card title="Challengeable" icon="scale-balanced">
+    Because the reasoning is visible, a user can disagree, correct their answers, and have sherpa recompute. See [Reclassification](/ai/reclassification).
+  </Card>
+</CardGroup>
+
+If a user thinks a verdict is wrong, they can challenge it and revise their inputs. sherpa recomputes deterministically and records the change. Manual overrides require a written reason and trigger four-eyes review, so a class is never silently forced.
+
+## What the class drives downstream
+
+Once the class is set, it cascades through the rest of the engagement:
+
+<Steps>
+  <Step title="Which compliance rules apply" icon="shield-check">
+    Contingent labor is screened against AÜG (permit, duration cap, equal pay). Freelancer engagements are screened for Scheinselbständigkeit. SOWs are checked for disguised labor. See [Compliance](/concepts/compliance).
+  </Step>
+  <Step title="Which scoping questions get asked" icon="list-check">
+    Contingent and freelancer engagements gather responsibilities, seniority, skills, and rate. SOWs gather objectives, deliverables, and milestones.
+  </Step>
+  <Step title="How the work is sourced" icon="share-nodes">
+    Distribution strategies are keyed to classification, so a contingent requisition and an SOW reach different suppliers. See [Suppliers & sourcing](/concepts/suppliers-and-sourcing).
+  </Step>
+</Steps>
+
+## The same distinction in other jurisdictions
+
+The three-way split isn't a German invention. It maps onto how most mature markets separate leased labor, independent contractors, and outcome-based services. The terminology and the legal tests differ, but the underlying question is the same: is the worker supplied and directed, independent, or delivering an outcome?
+
+| sherpa class | Germany | United States | United Kingdom |
+| --- | --- | --- | --- |
+| **Contingent labor** | Arbeitnehmerüberlassung (AÜG) | W-2 agency worker | Agency worker (AWR) |
+| **Freelancer** | Solo-selbstständige Tätigkeit (§611a BGB) | 1099 independent contractor | Outside-IR35 PSC contractor |
+| **SOW** | Werkvertrag | Fixed-price services agreement | Managed service |
+
+<Tip>
+The class describes the reality of the working relationship, not the paperwork. sherpa's job is to make that reality explicit and defensible before the engagement goes live.
+</Tip>
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="The classification engine" icon="wand-magic-sparkles" href="/ai/classification-engine">
+    How sherpa infers a class: priors, signal extraction, and confidence scoring.
+  </Card>
+  <Card title="Reclassification" icon="rotate" href="/ai/reclassification">
+    Challenging and changing a verdict, with four-eyes review on overrides.
+  </Card>
+  <Card title="Compliance" icon="shield-check" href="/concepts/compliance">
+    How each class is screened against jurisdiction-specific labor law.
+  </Card>
+  <Card title="The engagement lifecycle" icon="route" href="/concepts/engagement-lifecycle">
+    Where classification sits in the end-to-end flow.
+  </Card>
+</CardGroup>

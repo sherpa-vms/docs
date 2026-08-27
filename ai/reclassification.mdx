@@ -1,0 +1,117 @@
+---
+title: "Reclassification"
+description: "The human-in-the-loop way to challenge and revise a classification verdict, with deterministic recomputation, a cosmetic-relabel guard, and four-eyes escalation for manual overrides."
+---
+
+Sometimes a user disagrees with a classification verdict, or the facts change. **Reclassification** is how they challenge and revise a verdict after the fact: safely, transparently, and on the record.
+
+It is the human-in-the-loop counterpart to the [classification engine](/ai/classification-engine). Where the engine decides from evidence, reclassification lets a person interrogate that decision and correct the evidence, without letting anyone quietly launder a verdict into a preferred answer.
+
+<Note>
+For the classes themselves and how initial classification works, see [Engagement classification](/concepts/classification). For the four-eyes concept, see [Compliance](/concepts/compliance).
+</Note>
+
+## The pattern: supervisor-driven, two-stage
+
+Reclassification pairs an LLM **supervisor** (which converses, explains, and proposes) with **deterministic recomputation** (which re-scores). The LLM never re-scores the verdict itself. It only orchestrates the conversation and applies confirmed changes.
+
+<Steps>
+  <Step title="The user challenges" icon="hand">
+    The user challenges the current verdict or asks to reclassify toward a different target class.
+  </Step>
+  <Step title="The assistant explains and proposes" icon="lightbulb">
+    It identifies which answers **anchored** the current verdict, then proposes the **minimal complete set** of answer changes needed to reach the target class.
+  </Step>
+  <Step title="The user confirms, revises, or pivots" icon="arrows-rotate">
+    The user accepts the proposal, edits it, or pivots to a different target class.
+  </Step>
+  <Step title="Deterministic re-evaluation" icon="calculator">
+    The assistant re-evaluates **only the confirmed changes** via deterministic posterior recomputation, reusing the persisted telemetry from the initial run. There is **no LLM re-scoring**.
+  </Step>
+  <Step title="Loop until accepted" icon="repeat">
+    The cycle repeats until the user accepts a verdict, capped at **2 reclassifications per engagement**.
+  </Step>
+</Steps>
+
+### Why deterministic recomputation matters
+
+The initial verdict persisted its full telemetry: per-question log-LRs, per-cluster contributions, the prior signal. So reclassification doesn't re-run the model. It **patches the specific answers that changed** and recomputes the posterior with the same deterministic math. Same engine, same rules, new inputs. A revised verdict is as reproducible as the original.
+
+Two consequences follow:
+
+- **Speed**: recomputation is a numeric operation, not a fresh LLM classification, so a revision is near-instant.
+- **Consistency**: a user can't get a different verdict from the same answers because the model sampled differently. Same answers, same class.
+
+### Minimal complete change sets
+
+When a user asks to reach a target class, the assistant computes the **minimal complete set**: the smallest group of answer changes that would move the posterior to the target. The user sees exactly which facts would have to be true for the target class to hold, and can judge whether they are.
+
+If no realistic set of changes reaches the target, the assistant says so rather than inventing a path.
+
+## Safeguards
+
+Reclassification can flip an engagement's legal class, so it is fenced with guards that stop it from being used to rationalize a predetermined answer.
+
+<AccordionGroup>
+  <Accordion title="Clarifying follow-ups on ambiguous answers">
+    If a proposed change is ambiguous ("maybe," "sort of," "kind of"), the assistant asks a **clarifying follow-up** before patching anything. A hazy answer never silently becomes a hard `yes` or `no`.
+  </Accordion>
+  <Accordion title="Cosmetic-relabel guard">
+    The assistant refuses to dress up a verdict by relabeling substantive facts. It won't let "hourly billing" be recast as an "effort estimate," or a "9-month engagement" be called a "defined deliverable." Instead it restates the **substantive criterion** the fact bears on. You can change the facts; you can't rename them.
+  </Accordion>
+  <Accordion title="Manual override, with strings attached">
+    A user can insist on a class **without revising any answers**. That override requires **explicit confirmation** plus a **written reason**. Applying it sets `overrideApplied = true` and `requiresFourEyes = true`, flagging the engagement for a **second human reviewer** before it can be finalized.
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+The cosmetic-relabel guard is deliberate friction. In a misclassification audit, an engagement whose "deliverable" is really an hourly-billed, open-ended assignment is exactly what a regulator looks for. The guard keeps the record honest.
+</Warning>
+
+## What reclassification tracks
+
+Every reclassification updates a small, explicit set of fields on the engagement, so the audit trail shows what the class started as, what it became, and why:
+
+| Field | Meaning |
+| --- | --- |
+| `currentClassification` | The class in effect now. |
+| `originalClassification` | The **immutable** first verdict, never overwritten. |
+| `revisionCount` | Number of reclassifications applied (≤ 2). |
+| `overrideApplied` | Whether a manual override was used. |
+| `overrideReason` | The written justification for an override. |
+| `requiresFourEyes` | Whether a second reviewer is required before finalization. |
+
+Keeping `originalClassification` immutable alongside `currentClassification` means the record shows the full history of the decision, not just its final state. Later corrections are journaled, never silently rewritten.
+
+## A worked example
+
+<Steps>
+  <Step title="Challenge">
+    A user classified as `contingent_labor` insists the engagement is really an SOW.
+  </Step>
+  <Step title="Explain">
+    The assistant shows that the verdict was anchored by three answers: the worker joins the daily standup (integration), the buyer sets working hours (direction/control), and billing is hourly (deliverables/risk).
+  </Step>
+  <Step title="Propose the minimal set">
+    To reach `sow`, those three would need to change: no team integration, the worker sets their own schedule, and payment is tied to a defined deliverable.
+  </Step>
+  <Step title="Guard fires">
+    The user tries to keep hourly billing but relabel it an "effort estimate for the deliverable." The **cosmetic-relabel guard** refuses and restates the criterion: SOW payment must attach to an accepted outcome, not billed hours.
+  </Step>
+  <Step title="Resolve">
+    The user either revises the underlying facts (a genuine reclassification) or invokes a **manual override** with a written reason, which sets `requiresFourEyes` and routes the engagement to a second reviewer.
+  </Step>
+</Steps>
+
+## How it fits together
+
+<CardGroup cols={2}>
+  <Card title="Classification engine" icon="scale-balanced" href="/ai/classification-engine">
+    Produces the initial verdict and the telemetry reclassification reuses.
+  </Card>
+  <Card title="Compliance" icon="shield-check" href="/concepts/compliance">
+    Four-eyes review, the escalation a manual override triggers.
+  </Card>
+</CardGroup>
+
+The engine and reclassification hold to one rule: AI proposes, people decide. Every decision, including the human ones, is reproducible and on the record.

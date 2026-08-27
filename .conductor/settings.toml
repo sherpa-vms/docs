@@ -1,0 +1,29 @@
+#:schema https://conductor.build/schemas/settings.repo.schema.json
+
+# Conductor configuration for the Sherpa documentation site (Mintlify).
+#
+# This is a Mintlify docs project: it has no package.json and no project
+# dependencies. The site is served by the globally-installed `mint` CLI, so
+# there is NO `npm install` step — running `npm install`/`bun install` here
+# fails by design (there is nothing to install).
+#
+# Node version note: the `mint` CLI does not run on Node 25+; it needs an LTS
+# Node (<= 24; 22 LTS is ideal). The scripts below put a Homebrew `node@22` on
+# PATH by its absolute keg path (no dependency on `brew` being resolvable in
+# Conductor's non-interactive shell). If node@22 is absent, they fall back to
+# the default `node` — so teammates on an LTS default (nvm/fnm) still work.
+
+[scripts]
+# Ensure the Mintlify CLI exists (idempotent; only installs when missing).
+# On local Macs with Homebrew, also make sure a mint-compatible LTS Node is
+# installed (repairing a broken keg), so `mint dev` can actually run.
+setup = "command -v mint > /dev/null 2>&1 || npm install -g mint; if [ \"$CONDUCTOR_IS_LOCAL\" = \"1\" ] && command -v brew > /dev/null 2>&1 && [ ! -x \"$(brew --prefix node@22 2>/dev/null)/bin/node\" ]; then brew reinstall node@22 > /dev/null 2>&1 || brew install node@22; fi"
+
+# Live docs preview. Prefer a keg-only Homebrew node@22 (Apple-silicon path,
+# then Intel path) so `mint` runs on a supported Node regardless of the default
+# `node` version; then bind this workspace's port for parallel previews.
+run = "N=/opt/homebrew/opt/node@22/bin; [ -x \"$N/node\" ] || N=/usr/local/opt/node@22/bin; [ -x \"$N/node\" ] && export PATH=\"$N:$PATH\"; mint dev --port $CONDUCTOR_PORT"
+
+# Previews are stateless and port-isolated (no shared DB, container, or fixed
+# port), so multiple workspaces can preview at the same time.
+run_mode = "concurrent"

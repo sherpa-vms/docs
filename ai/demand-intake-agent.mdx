@@ -1,0 +1,132 @@
+---
+title: "The demand intake agent"
+description: "The stateful, resumable conversational agent that guides a hiring manager from a plain-language description to a submitted engagement."
+---
+
+The **demand intake agent** is the front door to sherpa. It turns a hiring manager's plain-language description (*"I need a senior data engineer for a six-month migration"*) into a structured, classified, compliance-screened requisition, without presenting a long form.
+
+It is not a single prompt. It is a multi-phase, stateful, asynchronous workflow built on [Mastra](https://mastra.ai), sherpa's agent framework. This page covers how the workflow is structured, how it stays durable across restarts, and how it streams a live canvas to the browser.
+
+<Note>
+For the user-facing walkthrough of the canvas experience (asking, answering, accepting proposals), see [Demand intake](/guides/demand-intake).
+</Note>
+
+## A two-layer design
+
+The agent separates conversation orchestration from decision logic:
+
+<CardGroup cols={2}>
+  <Card title="Stateful workflow" icon="diagram-project">
+    A durable state machine tracks which phase the intake is in, what has been answered, and what the canvas currently holds. It survives server restarts.
+  </Card>
+  <Card title="Phase-specific LLM logic" icon="brain">
+    Each phase invokes the model with a narrow prompt for one job: classifying, scoping, or drafting a document. There is no monolithic agent trying to do everything at once.
+  </Card>
+</CardGroup>
+
+This split makes intake both flexible and dependable. The LLM interprets and extracts; the workflow decides what happens next.
+
+## The phases
+
+Intake progresses through a sequence of phases, dispatched by a **phase router** that inspects the current state and hands control to the right handler.
+
+<Steps>
+  <Step title="Classification" icon="scale-balanced">
+    The agent gathers enough signal to classify the engagement as contingent labor, freelancer, or SOW, using the [classification engine](/ai/classification-engine). It asks the most informative questions first.
+  </Step>
+  <Step title="Scoping (optional)" icon="list-check">
+    Once the class is known, the agent collects class-specific detail: responsibilities, seniority, skills, budget and dates for contingent work; objective, deliverables and milestones for an SOW.
+  </Step>
+  <Step title="Reclassification (optional)" icon="rotate">
+    If the user challenges the verdict, the agent enters the [reclassification](/ai/reclassification) flow to explain and, if warranted, revise the class.
+  </Step>
+  <Step title="Evaluation" icon="shield-check">
+    The [compliance evaluation](/ai/compliance-evaluation) pipeline screens the engagement against the relevant law, producing a cited GREEN / AMBER / RED verdict.
+  </Step>
+  <Step title="Requisition" icon="file-lines">
+    The agent assembles the finalized requisition and generates documents (a job description or SOW) from your templates.
+  </Step>
+  <Step title="Review" icon="clipboard-check">
+    The user reviews the complete canvas, edits any block, and confirms.
+  </Step>
+  <Step title="Submitted" icon="paper-plane">
+    On submit, the intake freezes an immutable snapshot and instantiates the engagement's workflow engine.
+  </Step>
+</Steps>
+
+The router keeps each phase self-contained. A phase can loop (ask another question), advance (move to the next phase), or branch (into reclassification and back). The workflow always knows where it is.
+
+## The live canvas
+
+While the conversation happens, the user watches a **canvas** fill in beside the chat. State updates are pushed to the browser in real time over **server-sent events (SSE)**, so there is no page refresh.
+
+The stream carries a **canvas projection**, a live view of the intake's current state:
+
+- the current classification and its **confidence**,
+- the **candidate questions** the agent is considering asking next,
+- the contents of each **block** (form fields and generated documents) as they are drafted and revised.
+
+<Tip>
+The projection is derived from workflow state, not the chat transcript, so the canvas stays consistent with the underlying record. What the user sees is what will be submitted.
+</Tip>
+
+## Turning answers into structured fields
+
+The user types free text. The agent converts it into structured data with a **context-aware field extractor**, a tool the LLM calls to map a plain-language answer onto the specific field it fills.
+
+```text
+User: "It's remote, but they'd join our standup every morning."
+
+Extractor →
+  work_arrangement      = "remote"
+  integration_signal    = "attends daily team standup"  (extraction_confidence: high)
+```
+
+The extractor knows which field is being sought and what values are valid, so it can turn ambiguous prose into a typed value and attach an **extraction confidence** that downstream systems use. The classification engine, for example, down-weights evidence extracted with low confidence rather than treating every answer as certain.
+
+## Durability: an append-only event log
+
+Intake is a long-running conversation that can span many minutes and, occasionally, a deploy or restart. sherpa treats it as a durable, resumable process.
+
+Every state transition is recorded to an **append-only event log**. The current state is a deterministic replay of that log:
+
+<AccordionGroup>
+  <Accordion title="Resumable across restarts">
+    If the service restarts mid-intake, the workflow is rehydrated by replaying its events. The user picks up where they left off.
+  </Accordion>
+  <Accordion title="Deterministic replay">
+    State is derived from events rather than mutated in place, so replaying the same log always reconstructs the same state. This is the basis of sherpa's audit-defensible design.
+  </Accordion>
+  <Accordion title="Persistent transcripts">
+    The conversation is persisted as a **thread** in a memory resource, so the full exchange of questions, answers, and proposals is retained alongside the structured state.
+  </Accordion>
+</AccordionGroup>
+
+## What submission produces
+
+Intake outputs **block-based canvas data**: form blocks holding structured field values, and document blocks holding generated prose. On submit, two things happen atomically:
+
+<CardGroup cols={2}>
+  <Card title="Immutable intake snapshot" icon="camera">
+    All intake data is frozen into a permanent record of the creation-time evidence. Later corrections are journaled separately and never overwrite it.
+  </Card>
+  <Card title="Workflow instantiation" icon="gears">
+    The engagement's workflow engine is instantiated from a template, materializing the approvals, sourcing, and onboarding steps the engagement will move through.
+  </Card>
+</CardGroup>
+
+The engagement then leaves intake and enters its lifecycle. See [The engagement lifecycle](/concepts/engagement-lifecycle) for what happens next.
+
+## Related
+
+<CardGroup cols={3}>
+  <Card title="Classification engine" icon="scale-balanced" href="/ai/classification-engine">
+    How the classification phase decides the class.
+  </Card>
+  <Card title="Reclassification" icon="rotate" href="/ai/reclassification">
+    The challenge-and-revise flow.
+  </Card>
+  <Card title="Demand intake guide" icon="comments" href="/guides/demand-intake">
+    The canvas experience for users.
+  </Card>
+</CardGroup>

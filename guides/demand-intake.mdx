@@ -1,0 +1,122 @@
+---
+title: "Demand intake"
+description: "Run a conversational intake and submit a requisition that becomes an engagement."
+---
+
+Demand intake is how work enters sherpa. You describe what you need in plain language, and sherpa builds a structured requisition alongside the conversation. This guide runs an intake from the first sentence to a submitted engagement.
+
+For how sherpa reasons, see [The demand intake agent](/ai/demand-intake-agent) and [Reclassification](/ai/reclassification).
+
+## The intake screen
+
+Open **Chat** and start a **New chat**, or pick up a thread from the chat list. Every intake thread has two panes:
+
+- **Conversation** (left): where you and sherpa talk. Type in plain language and attach files.
+- **Canvas** (right): a live, structured view of the engagement made of **blocks**. This is the editable source of truth for the requisition.
+
+The canvas updates in real time. As sherpa extracts information, blocks fill in and new ones appear.
+
+## 1. Describe the need
+
+Start with one sentence covering the essentials. You don't need to be complete; sherpa will ask for the rest.
+
+> I need a senior backend engineer for a six-month project, budget around €90k, starting next month.
+
+sherpa opens the canvas and works through the intake in phases: classification, scoping, compliance, and requisition. You move through them by answering questions and refining blocks.
+
+## 2. Answer classification questions
+
+sherpa's first job is to set the **engagement class**: contingent labor, freelancer, or SOW. It asks targeted questions, such as whether the person works under your direction, uses your tools, sets their own hours, or delivers a defined outcome.
+
+Answer naturally in the chat. When sherpa has enough signal, it proposes a classification with a confidence score and the evidence behind it.
+
+<Note>
+Classification drives which scoping questions come next, which compliance rules apply, and how the work is sourced. See [Classification](/concepts/classification).
+</Note>
+
+### Disagreeing with the classification
+
+If the proposed class looks wrong, say so. sherpa explains which answers drove the verdict, lets you revise them, then reclassifies. This can happen mid-intake without losing work on the canvas. See [Reclassification](/ai/reclassification).
+
+## 3. Work the canvas
+
+The canvas holds two kinds of blocks:
+
+- **Form blocks**: structured fields like seniority, skills, country, budget, currency, dates, deliverables, and milestones.
+- **Document blocks**: rich text drafted from your templates, such as a job description or SOW, edited inline.
+
+You interact with the canvas in three ways.
+
+<Steps>
+  <Step title="Edit directly" icon="pen">
+    Click into any block and change it. Form fields are directly editable; document blocks use a rich-text editor.
+  </Step>
+  <Step title="Review sherpa's proposals" icon="wand-magic-sparkles">
+    When sherpa proposes a change, a **sparkle badge** appears on the block. Open it to see the edit, then **accept**, **modify**, or **reject**. Nothing changes until you decide.
+  </Step>
+  <Step title="Regenerate document sections" icon="rotate">
+    For a generated document, regenerate a single section rather than the whole thing when one part is off.
+  </Step>
+</Steps>
+
+<Tip>
+Editing a form block gives sherpa new signal. Correct the budget or work arrangement on the canvas and sherpa picks it up in the conversation.
+</Tip>
+
+## 4. Attach files
+
+Attach files in the chat to give sherpa more context: an existing job spec, a manager's brief, or a draft SOW. Supported types are **.pdf**, **.doc**, **.docx**, and **.txt**.
+
+sherpa reads the attachment to populate the canvas, extracting responsibilities, seniority, and skills, or seeding a document block. You still review everything before it lands.
+
+## 5. Scope the engagement
+
+Once the class is set, sherpa gathers the details specific to it:
+
+| Class | What sherpa scopes |
+| --- | --- |
+| Contingent labor | Responsibilities, seniority, required and nice-to-have skills, country, work arrangement, budget, currency, dates |
+| Freelancer | Similar to contingent, with attention to independence indicators |
+| SOW | Objective, scope of work, deliverables, milestones with target dates and payment amounts, assumptions and constraints |
+
+Scoping is **gated on required fields**. An engagement can't advance while key information is missing. If sherpa keeps asking about something, a required field is still empty. Fill it in on the canvas or answer in the chat.
+
+## 6. Review compliance
+
+Before you submit, sherpa screens the engagement against jurisdiction-specific labor law and returns a **GREEN / AMBER / RED** verdict with the risk indicators behind it.
+
+- **GREEN**: no significant risk indicators. Proceed.
+- **AMBER**: some indicators present. Review the flagged items and adjust the scope or supporting detail.
+- **RED**: serious risk. Address the findings before submitting.
+
+Each finding cites the concern behind it, so you know what to change. Update the canvas to resolve flagged items and sherpa re-evaluates. See [Compliance](/concepts/compliance).
+
+## 7. Submit
+
+When the requisition looks right, submit it. Two things happen at once:
+
+- sherpa freezes an **immutable snapshot** of the intake, a permanent record of the evidence at creation time.
+- The engagement is created and its **workflow is provisioned** from a template.
+
+You land on the **engagement detail** page, where a provisioning overlay shows setup progress. From there you manage the engagement and start sourcing.
+
+<Warning>
+Submission locks the intake snapshot. Later corrections are journaled separately and never overwrite the original, which keeps the audit trail clean. Get the requisition right before you submit.
+</Warning>
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Managing engagements" icon="briefcase" href="/guides/engagements">
+    Work the engagement after submission: tabs, workflow actions, and approvals.
+  </Card>
+  <Card title="Sourcing candidates" icon="share-nodes" href="/guides/sourcing">
+    Release to suppliers, compare proposals, negotiate, and award.
+  </Card>
+  <Card title="The demand intake agent" icon="robot" href="/ai/demand-intake-agent">
+    How sherpa drives the conversation and the canvas.
+  </Card>
+  <Card title="Reclassification" icon="scale-balanced" href="/ai/reclassification">
+    Challenge and change a classification verdict.
+  </Card>
+</CardGroup>

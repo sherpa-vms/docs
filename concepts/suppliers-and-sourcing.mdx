@@ -1,0 +1,132 @@
+---
+title: "Suppliers & sourcing"
+description: "How sherpa's supplier network and tiered distribution work, from inviting vendors to releasing a requisition in a controlled waterfall."
+---
+
+Once an engagement is scoped, classified, and screened, it's ready to go to market. **Sourcing** gets a requisition in front of the right suppliers and turns their responses into an award, with control over who sees an opportunity and when.
+
+This page explains the concepts: what suppliers are, what tiered distribution is, and why the waterfall exists. For step-by-step instructions, see the buyer guide at [Sourcing](/guides/sourcing) and the vendor side at [For suppliers](/suppliers/overview).
+
+## Suppliers
+
+A **supplier** (or vendor) is an external organization that provides workers: a staffing agency, a consultancy, or a freelance provider. Suppliers don't exist in sherpa by default. An organization brings them into its own network.
+
+<Steps>
+  <Step title="Invite" icon="envelope">
+    An organization invites a supplier by email. The invitation carries a magic link the supplier uses to join the network.
+  </Step>
+  <Step title="Roster" icon="address-book">
+    The supplier maintains a **roster** of workers (candidates with skills, categories, experience, and a CV) that it can propose against opportunities.
+  </Step>
+  <Step title="Respond" icon="paper-plane">
+    When a requisition is released to them, the supplier submits proposals: candidate workers with pricing and terms.
+  </Step>
+</Steps>
+
+<Note>
+A supplier is only ever part of the networks that invited it. Distribution routes opportunities to suppliers already in your network. It never exposes a requisition to the open market unless you configure it to.
+</Note>
+
+## Sourcing: releasing a requisition
+
+**Sourcing** means releasing a submitted requisition to suppliers so they can propose candidates. Release isn't all-at-once. It follows a configurable, **tiered** distribution.
+
+### The tiered waterfall
+
+A **distribution strategy** defines an ordered set of **tiers**. Each tier contains one or more **targets**: a specific supplier, a master vendor, or a demo channel. Tiers open in sequence.
+
+<Steps>
+  <Step title="Tier 1 opens first" icon="1">
+    The moment the requisition is released, its Tier 1 targets can see the opportunity and start proposing candidates.
+  </Step>
+  <Step title="Later tiers open on a delay" icon="clock">
+    Each subsequent tier opens after a configured delay (`releaseAfterMinutes`) measured from release, or immediately when a buyer releases it manually.
+  </Step>
+  <Step title="The waterfall continues" icon="stairs">
+    Tier by tier, the opportunity reaches a widening pool of suppliers until every tier is open or the requisition is filled.
+  </Step>
+</Steps>
+
+The result is a **waterfall**: preferred suppliers get an exclusive head start, and the market opens up only as far and as fast as you allow.
+
+| Tier | Targets | Opens |
+| --- | --- | --- |
+| **Tier 1** | Preferred / internal suppliers, a master vendor | On release |
+| **Tier 2** | Secondary suppliers | After `releaseAfterMinutes`, or manual release |
+| **Tier 3+** | Broader pool, demo channels | After a further delay, or manual release |
+
+### Why tiering exists
+
+Distribution is tiered so buyers can **control market exposure**.
+
+<CardGroup cols={2}>
+  <Card title="Reward preferred suppliers" icon="star">
+    Internal or preferred vendors get first, sometimes exclusive, access, honoring negotiated relationships and rate agreements.
+  </Card>
+  <Card title="Widen only as needed" icon="arrows-left-right-to-line">
+    If the top tier fills the requisition, later tiers never open. You broaden the search only when you have to.
+  </Card>
+</CardGroup>
+
+## Configuration vs. execution
+
+Keep two planes separate: how distribution is defined, and how it runs.
+
+| | Config plane | Execution plane |
+| --- | --- | --- |
+| **What it is** | Strategies, tiers, and targets defined in settings | Live **releases** per engagement, with release cycles |
+| **When it exists** | Ahead of time, reusable across engagements | Created when a specific requisition is sourced |
+| **Who touches it** | Admins configuring distribution | The workflow, and buyers releasing tiers |
+
+### Strategies are keyed and versioned
+
+A distribution strategy isn't global. Each strategy is keyed to a combination of:
+
+- **Legal entity**: which operating company the requisition belongs to.
+- **Classification type**: contingent labor, freelancer, or SOW. See [Classification](/concepts/classification).
+- **Job family / category**: the kind of role being sourced.
+
+So a contingent-labor engineering requisition and an SOW consulting requisition can route through entirely different suppliers automatically. Strategies carry a status (**draft**, **published**, or **archived**), so admins can prepare a strategy before it goes live and retire it without losing history.
+
+<Tip>
+Because strategies are keyed to (legal entity, classification, job family), the right waterfall is selected automatically when a requisition is sourced. Buyers rarely pick a strategy by hand; the engagement's own attributes choose it.
+</Tip>
+
+## From proposals to award
+
+Once suppliers can see an opportunity, the buyer-side flow begins.
+
+<Steps>
+  <Step title="Suppliers submit proposals" icon="inbox">
+    Each proposal pairs a candidate worker with pricing and terms.
+  </Step>
+  <Step title="Compare" icon="table-columns">
+    The buyer reviews proposals side by side: candidate, price, and terms in one view.
+  </Step>
+  <Step title="Negotiate" icon="comments-dollar">
+    The buyer negotiates terms with the supplier, with AI assistance to draft and evaluate counters.
+  </Step>
+  <Step title="Interview" icon="calendar-check">
+    Interviews are scheduled with shortlisted candidates.
+  </Step>
+  <Step title="Award" icon="trophy">
+    The buyer awards the engagement to the chosen proposal, and the workflow moves on to onboarding.
+  </Step>
+</Steps>
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Sourcing guide" icon="laptop" href="/guides/sourcing">
+    Step-by-step: releasing a requisition, comparing proposals, and awarding.
+  </Card>
+  <Card title="For suppliers" icon="handshake" href="/suppliers/overview">
+    The vendor side: receiving opportunities and proposing candidates.
+  </Card>
+  <Card title="Engagement classification" icon="scale-balanced" href="/concepts/classification">
+    Why the class determines which distribution strategy applies.
+  </Card>
+  <Card title="Workflows" icon="diagram-project" href="/concepts/workflows">
+    How sourcing fits into the engagement's orchestrated workflow.
+  </Card>
+</CardGroup>

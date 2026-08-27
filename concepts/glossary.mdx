@@ -1,0 +1,121 @@
+---
+title: "Key concepts & glossary"
+description: "Core vocabulary for sherpa and external workforce management: worker types, engagement classes, intake, sourcing, and compliance."
+---
+
+This page defines the terms you'll see throughout sherpa. If you're new to external workforce management, start here.
+
+## The big picture
+
+The **external workforce** is everyone who does work for a company without being a permanent employee: temporary workers, freelancers, services vendors. sherpa is the AI operating system for managing them. AI agents run the program end to end. They capture demand, decide how a worker should be engaged, check that engagement against the law, source candidates, onboard, and manage the engagement through to payment. It covers what a traditional Vendor Management System (VMS) and MSP do today, and goes further.
+
+## Engagement classes
+
+Every engagement is one of three mutually exclusive classes. The class sets the compliance rules, the scoping questions, and how the work is sourced. A fourth worker type, **AI agents**, is coming soon.
+
+<CardGroup cols={3}>
+  <Card title="Contingent labor" icon="users">
+    A worker supplied by a staffing agency and integrated into your team, under your direction. Germany: *Arbeitnehmerüberlassung (AÜG)*. US: W-2 agency worker.
+  </Card>
+  <Card title="Freelancer" icon="user">
+    A self-employed individual contracted directly, who controls their own means and schedule. Germany: *solo-selbstständige Tätigkeit*. US: 1099 contractor.
+  </Card>
+  <Card title="SOW" icon="file-contract">
+    A statement of work: an outcome contract with a vendor who bears the delivery risk. Germany: *Werkvertrag*. US: fixed-price services agreement.
+  </Card>
+</CardGroup>
+
+When the evidence isn't strong enough to choose confidently, sherpa returns **undetermined** rather than guessing. See [Engagement classification](/concepts/classification).
+
+## Core terms
+
+<AccordionGroup>
+  <Accordion title="Engagement">
+    A single external-worker or vendor relationship, from demand through completion. It's sherpa's central object: classification results, requisition data, compliance verdicts, and workflow state all hang off it.
+  </Accordion>
+  <Accordion title="Demand intake (intake)">
+    The pre-engagement funnel where a hiring manager describes a need and sherpa captures it as structured data. Intake is conversational: the AI asks progressively specific questions and fills a live **canvas** of form and document blocks beside the chat.
+  </Accordion>
+  <Accordion title="Canvas">
+    The structured, editable surface next to the intake conversation. As the chat progresses, the canvas fills with **blocks**: form fields and generated documents (a job description or SOW) that the user can review and edit.
+  </Accordion>
+  <Accordion title="Block">
+    A unit of the canvas. A form block is a set of fields (budget, dates). A document block is generated prose (a job description). Blocks can carry a **proposal**: an AI-suggested change the user accepts, modifies, or rejects.
+  </Accordion>
+  <Accordion title="Classification">
+    Deciding whether an engagement is contingent labor, a freelancer, or an SOW. sherpa uses explainable statistical inference plus AI signal extraction, not a black-box label. See [classification](/concepts/classification).
+  </Accordion>
+  <Accordion title="Reclassification">
+    Changing an engagement's class after an initial verdict. A user can challenge a verdict and revise their answers; sherpa recomputes deterministically and records the change. Manual overrides require a written reason and trigger four-eyes review.
+  </Accordion>
+  <Accordion title="Requisition">
+    The formal, structured request produced from intake: job title, budget, currency, dates, cost center, legal entity, job family, and openings. It's what gets marketed to suppliers.
+  </Accordion>
+  <Accordion title="Supplier (vendor)">
+    An external organization that provides workers: a staffing agency, consultancy, or freelance provider. Suppliers are invited into an organization's network and receive routed opportunities.
+  </Accordion>
+  <Accordion title="Worker">
+    An individual candidate or contractor in a supplier's talent pool, with skills, categories, experience, and a CV. Suppliers propose workers in response to opportunities.
+  </Accordion>
+  <Accordion title="Submission / proposal">
+    A supplier's response to a requisition: one or more candidate workers, with pricing and terms, that the buyer can compare and negotiate.
+  </Accordion>
+  <Accordion title="Supplier distribution">
+    The strategy controlling which suppliers see an opportunity and when. Distribution is **tiered**: Tier 1 suppliers get first access, later tiers open after a delay or on manual release. See [Suppliers & sourcing](/concepts/suppliers-and-sourcing).
+  </Accordion>
+  <Accordion title="Workflow">
+    The template-driven sequence of steps an engagement moves through after intake: approvals, sourcing, onboarding, and so on. The workflow engine coordinates who does what and records every action. See [Workflows](/concepts/workflows).
+  </Accordion>
+  <Accordion title="Legal entity">
+    A tax and compliance entity within an organization, such as a subsidiary or operating company. Requisitions reference a legal entity, which drives jurisdiction-specific rules and routing.
+  </Accordion>
+  <Accordion title="Cost center">
+    A budget container for engagement costs, linked to a legal entity and business unit. Used for budgeting and financial reporting.
+  </Accordion>
+  <Accordion title="Job family / job catalog">
+    The taxonomy of roles an organization hires for, with rate cards. The job catalog helps classify demand and route it to the right suppliers.
+  </Accordion>
+  <Accordion title="Document template">
+    A reusable structure for a job description or SOW, with variables and blocks. During intake, sherpa populates the template with engagement data to draft the document.
+  </Accordion>
+  <Accordion title="Property store / property catalog">
+    sherpa's structured, CRM-like registry of engagement facts (job title, budget, dates, cost center). Every value is journaled with who changed it and why: one source of truth for the workflow engine and the UI.
+  </Accordion>
+  <Accordion title="Intake snapshot">
+    An immutable record of all intake data at the moment of submission. It freezes the creation-time evidence for audit. Later corrections are recorded separately and never overwrite the snapshot.
+  </Accordion>
+</AccordionGroup>
+
+## Compliance terms
+
+<AccordionGroup>
+  <Accordion title="AÜG (Arbeitnehmerüberlassungsgesetz)">
+    The German Temporary Employment Act governing agency-supplied labor (contingent labor). It caps assignment duration, requires equal pay, and requires the agency to hold a permit (*Erlaubnis*). Violations carry material penalties.
+  </Accordion>
+  <Accordion title="Scheinselbständigkeit">
+    "Sham self-employment": a worker treated as a freelancer who in practice functions like an employee, integrated into the team, directed, with no entrepreneurial risk. It's the central risk sherpa's classification catches.
+  </Accordion>
+  <Accordion title="DRV (Deutsche Rentenversicherung)">
+    The German federal pension insurer, which audits companies for misclassification. sherpa's audit trails answer these audits: every verdict is reproducible from stored evidence.
+  </Accordion>
+  <Accordion title="Compliance zone (GREEN / AMBER / RED)">
+    The output of a compliance check. GREEN means no material risk indicators. RED means a likely violation. AMBER is intermediate, including RED verdicts downgraded after adversarial review. See [Compliance](/concepts/compliance).
+  </Accordion>
+  <Accordion title="Compliance indicator">
+    A single finding within a compliance check, tied to a legal dimension (employment classification, working time, licensing), with a direction (violation, potential violation, compliant), a severity, and a citation to the retrieved law.
+  </Accordion>
+  <Accordion title="Four-eyes review">
+    A requirement that a second person review and approve a decision. Triggered, for example, when a user manually overrides a classification verdict.
+  </Accordion>
+</AccordionGroup>
+
+## User roles
+
+| Side | Role | What they can do |
+| --- | --- | --- |
+| Organization | **Admin** | Full access, including settings: job catalog, templates, legal entities, cost centers, workflows, supplier distribution, users, API keys. |
+| Organization | **User** (hiring manager / approver) | Create and manage engagements, run intake, review sourcing, act on assigned workflow steps. |
+| Supplier | **Admin** | Manage the worker roster, respond to opportunities, manage the supplier account. |
+| Supplier | **User** | View and respond to assigned opportunities. |
+
+Next: see how these pieces fit together in [The engagement lifecycle](/concepts/engagement-lifecycle).

@@ -1,0 +1,132 @@
+---
+title: "Administration & settings"
+description: "Configure your sherpa organization: company profile, users, job catalog, entities, templates, workflows, distribution, and API keys."
+---
+
+Settings is where you configure sherpa for your organization. Most areas are **admin-only** and shape how intake, compliance, and sourcing behave for everyone. This guide walks each area and calls out what requires the admin role.
+
+Setting up for the first time? Start with legal entities and cost centers, then the job catalog and templates, then suppliers and distribution.
+
+## Roles
+
+sherpa has two roles: **admin** and **user**. Users can run intake, manage engagements, and source candidates. These areas are **admin-only**: supplier distribution, job catalog, legal entities, cost centers, document templates, workflows, and API keys.
+
+## Company profile
+
+Your organization's core details. Admins maintain the profile that identifies your organization across sherpa.
+
+## Users
+
+Invite and manage your team.
+
+- **Invite team members** by email.
+- Assign each person a **role**: admin or user.
+
+New users sign in with your organization's single sign-on. Keep roles tight and grant admin only to people who configure the platform.
+
+## Preferences
+
+Personal settings that apply to your own account, not the whole organization. Every user has access to their own preferences.
+
+## Job catalog
+
+<Note>Admin-only.</Note>
+
+The job catalog defines the roles sherpa works with:
+
+- **Roles**: the positions you engage for.
+- **Job families**: groupings that drive supplier distribution.
+- **Rate cards**: expected rates that inform scoping and negotiation.
+
+The catalog gives sherpa priors during classification and scoping, and job families feed the distribution strategy.
+
+## Legal entities
+
+<Note>Admin-only.</Note>
+
+Legal entities are your subsidiaries and operating companies. Each carries a **country** and **currency**, so requisitions reference the right jurisdiction and money.
+
+Manage entities individually or in bulk:
+
+- **Import** from **CSV** or **XLSX**.
+- **Export** the current set to CSV or XLSX.
+
+Bulk import is the fast way to stand up a multi-entity organization.
+
+## Cost centers
+
+<Note>Admin-only.</Note>
+
+Cost centers are the budget containers engagements draw against. Each links to a **legal entity** and a **business unit**.
+
+Like legal entities, cost centers support bulk management:
+
+- **Import** from **CSV** or **XLSX**.
+- **Export** to CSV or XLSX.
+
+## Document templates
+
+<Note>Admin-only.</Note>
+
+sherpa uses templates to draft the document blocks in intake: job descriptions and SOWs. Author them with **variables** and **blocks** so sherpa can fill them from the engagement's data.
+
+Templates are versioned with a draft-and-publish flow:
+
+<Steps>
+  <Step title="Author a draft" icon="pen">
+    Build the template with variables and blocks. Drafts aren't used in intake yet.
+  </Step>
+  <Step title="Preview" icon="eye">
+    Preview the template to see how it renders before it goes live.
+  </Step>
+  <Step title="Publish" icon="upload">
+    Publish a version to make it the one sherpa uses. Publishing creates a new version rather than overwriting history.
+  </Step>
+</Steps>
+
+<Tip>
+Keep working in a draft until it's right. Only published versions affect live intake.
+</Tip>
+
+## Workflows
+
+<Note>Admin-only.</Note>
+
+Workflows define what happens to an engagement after submission: the steps, gates, approvals, and assignments it moves through. Admins **install** workflow templates and **configure** them for the organization.
+
+The template chosen at submission is instantiated for each engagement. See [Workflows](/concepts/workflows) for the model, and [Managing engagements](/guides/engagements) for working actions and approvals.
+
+## Supplier distribution
+
+<Note>Admin-only.</Note>
+
+Supplier distribution defines the **tiered release strategy** that routes opportunities to suppliers during sourcing. Strategies are scoped by **legal entity**, **classification**, and **job family**, so different kinds of work reach the right suppliers.
+
+Tier 1 gets first access; later tiers open after a delay or on manual release. See [Suppliers & sourcing](/concepts/suppliers-and-sourcing) and the [Sourcing guide](/guides/sourcing).
+
+## API keys
+
+<Note>Admin-only.</Note>
+
+Create integration keys to connect sherpa with your other systems: HRIS, ERP, or procurement. Admins create and manage keys here. Treat keys as secrets.
+
+<Warning>
+An API key is shown once at creation. Store it securely and rotate it if it may have been exposed.
+</Warning>
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    See how these settings come together in a first engagement.
+  </Card>
+  <Card title="Workflows" icon="diagram-project" href="/concepts/workflows">
+    The model behind workflow templates you install here.
+  </Card>
+  <Card title="Suppliers & sourcing" icon="share-nodes" href="/concepts/suppliers-and-sourcing">
+    How distribution strategies route opportunities.
+  </Card>
+  <Card title="The engagement lifecycle" icon="route" href="/concepts/engagement-lifecycle">
+    Where each setting takes effect across the lifecycle.
+  </Card>
+</CardGroup>

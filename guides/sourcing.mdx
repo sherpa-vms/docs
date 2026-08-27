@@ -1,0 +1,95 @@
+---
+title: "Sourcing candidates"
+description: "Release a requisition to suppliers, compare proposals, negotiate with sherpa's help, interview, and award."
+---
+
+Sourcing takes a submitted engagement to market. Suppliers receive the opportunity through your tiered distribution strategy, propose candidates, and you compare, negotiate, interview, and award from the engagement's **Sourcing** tab.
+
+For the model behind distribution and proposals, see [Suppliers & sourcing](/concepts/suppliers-and-sourcing) and [For suppliers](/suppliers/overview).
+
+## Start sourcing
+
+Sourcing begins with a workflow action. On the engagement's **Overview** tab, take the action that starts sourcing. This releases the requisition to suppliers and reveals the **Sourcing** tab.
+
+<Note>
+The Sourcing tab is gated. It appears only once the engagement reaches the sourcing state. If you don't see it, take the sourcing action on the Overview tab first. See [Managing engagements](/guides/engagements).
+</Note>
+
+## The distribution plan
+
+When sourcing starts, the requisition is released according to your organization's **tiered distribution strategy**, not to everyone at once. The Sourcing tab shows the plan so you can see who has access and when.
+
+- **Tier 1** suppliers get first access.
+- **Later tiers** open after a delay or on manual release, giving your best suppliers a head start.
+
+The strategy is configured per legal entity, classification, and job family. Admins define it in settings. See [Supplier distribution](/guides/administration) and [Suppliers & sourcing](/concepts/suppliers-and-sourcing).
+
+## Review incoming proposals
+
+As suppliers respond, their **proposals** appear on the Sourcing tab. A proposal includes the candidates a supplier is putting forward, with pricing and details.
+
+Open a proposal to view its **proposed candidates**: the individual workers, their seniority, and how they map to the requisition.
+
+## Compare proposals side by side
+
+Compare proposals side by side rather than one at a time. The comparison lines up the dimensions that matter for a decision:
+
+| Dimension | What to look at |
+| --- | --- |
+| Pricing | Rate or total cost against your budget |
+| Seniority mix | The seniority of the proposed candidates |
+| Timeline | Availability and start date against your need |
+| Location | Where candidates are based, for on-site or jurisdiction needs |
+
+Use the comparison to shortlist the proposals and candidates worth pursuing.
+
+## Negotiate with sherpa's help
+
+You can negotiate terms with suppliers, and sherpa helps. Ask sherpa about a proposal: whether a rate is in line with the market, whether the seniority matches the requisition, or whether the timeline is realistic.
+
+<Tip>
+Ask concrete questions: "Is this rate high for a senior backend engineer in Germany?" or "How does this timeline compare to the others?" sherpa answers in the context of this engagement and the proposals on the table.
+</Tip>
+
+Use sherpa's input to push back on pricing, seniority, or timeline before you commit.
+
+## Schedule interviews
+
+Schedule interviews from the Sourcing tab for candidates you want to evaluate. Interviews let you assess candidates before awarding and keep the activity on the engagement's record.
+
+## Award the winner
+
+When you've decided, **award** the winning supplier and candidate, or candidates if the requisition needs more than one. Awarding is a workflow action that advances the engagement past sourcing toward onboarding.
+
+<Steps>
+  <Step title="Confirm your selection" icon="user-check">
+    Choose the supplier and the proposed candidate(s) you're awarding.
+  </Step>
+  <Step title="Award" icon="trophy">
+    Confirm the award. The engagement advances and the outcome is recorded.
+  </Step>
+  <Step title="Continue the workflow" icon="arrow-right">
+    Return to the Overview tab for the next actions, per your workflow template.
+  </Step>
+</Steps>
+
+<Warning>
+Awarding is a workflow transition and is written to the audit log along with every other sourcing action. Compare and negotiate before you award.
+</Warning>
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Suppliers & sourcing" icon="share-nodes" href="/concepts/suppliers-and-sourcing">
+    How tiered distribution and proposals work.
+  </Card>
+  <Card title="For suppliers" icon="handshake" href="/suppliers/overview">
+    How suppliers receive and respond to opportunities.
+  </Card>
+  <Card title="Managing engagements" icon="briefcase" href="/guides/engagements">
+    The workflow actions that gate and advance sourcing.
+  </Card>
+  <Card title="Supplier distribution" icon="gear" href="/guides/administration">
+    Configure the tiered strategy that routes opportunities.
+  </Card>
+</CardGroup>

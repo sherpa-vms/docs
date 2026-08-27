@@ -1,0 +1,115 @@
+---
+title: "The workflow engine"
+description: "The engineering behind sherpa workflows: a durable, template-driven engine on Inngest and PostgreSQL, with a two-layer step/action model, transactional-outbox exactly-once, and an append-only audit log."
+---
+
+This page is the engineering companion to [Workflows](/concepts/workflows). For the conceptual model of what steps, actions, and gates *are*, read that first. Here we cover how the engine runs: the Inngest function topology, the two-layer data model, the reject-and-resolve loop, multi-approver fan-in, and exactly-once execution.
+
+The engine is durable and template-driven, orchestrated by **Inngest** and backed by **PostgreSQL**. Templates are **versioned**: an instance is materialized from a specific template version at instantiation, so a running engagement isn't disturbed when the template later changes.
+
+## Two-layer model: steps and actions
+
+The engine separates its internal state machine from the human, agent, and system inbox.
+
+<CardGroup cols={2}>
+  <Card title="workflow_steps" icon="diagram-project">
+    The engine's **state machine**. Materialized from a template version when the instance is created, and DAG-driven: steps define gates, phases, and advancement. Users never act on steps directly.
+  </Card>
+  <Card title="workflow_actions" icon="inbox">
+    The user, agent, and system **inbox**. A step spawns **one or more actions per assignee**. Statuses flow `pending → completed | rejected | cancelled | expired`.
+  </Card>
+</CardGroup>
+
+The step layer decides *what must happen and in what order*; the action layer is *what a specific assignee sees and completes*. A single approval step that fans out to three approvers spawns three actions.
+
+## Inngest function topology
+
+The engine is built from roughly seven Inngest functions. Each is durable: state is persisted in Postgres and steps retry with backoff, so long delays and external calls survive restarts.
+
+| Function | Trigger | Responsibility |
+| --- | --- | --- |
+| `instantiate-workflow` | `engagement.created` | Materialize the workflow instance and its `workflow_steps` from the template version |
+| `run-phase` | Phase-ready events | The **ready-set loop**: dispatch actions for ready steps, evaluate gates, advance the phase |
+| `workflow-actions-fanin` | Action termination | Settle a step once its actions terminate; **slot-dedupe per assignee** (latest attempt per assignee wins) |
+| `event-publisher` | Outbox writes | Drain the transactional outbox → Inngest |
+| `workflow-action-overdue` (cron) | Schedule | Scan for SLA breaches |
+| overdue consumer | Overdue events | Act on breaches and write audit entries |
+| non-blocking-step listener | Step events | Handle steps that don't block phase advancement |
+
+<Note>
+`run-phase` is the heart of the engine. It repeatedly computes the set of steps that are *ready* (dependencies satisfied, gates open), dispatches their actions, re-evaluates gates as actions settle, and advances the phase when a gate's condition is met. See [gates](/concepts/workflows#gates).
+</Note>
+
+## Key patterns
+
+<AccordionGroup>
+  <Accordion title="Reject to resolution loop">
+    When an approver rejects an action, they supply a **reason** (free-text and/or structured reasons, plus an optional note). The engine spawns a **resolution action** routed back to the submitter through a **fallback chain**: original-assignee, then their-manager, then submitter. The submitter corrects the issue, and a **fresh approval action is re-spawned to the original approver**.
+
+    The loop is bounded by `maxRejectionAttempts` (**default 100**) so an engagement can't ping-pong forever; past the cap it stops looping.
+  </Accordion>
+  <Accordion title="Multi-approver fan-in">
+    An approval step can require several approvers. `approvalsRequired` is either `'all'` (every approver must approve) or a number *N* (any *N* suffice). Under `anyRejectsFails` semantics, a single rejection fails the step immediately, without waiting for the remaining approvers.
+  </Accordion>
+  <Accordion title="Slot-dedupe on fan-in">
+    `workflow-actions-fanin` settles a step once its actions have terminated. Because an assignee may act more than once across a reject/re-spawn cycle, fan-in dedupes per assignee slot (the latest attempt per assignee wins), so a step settles on a coherent set of final outcomes.
+  </Accordion>
+</AccordionGroup>
+
+## Exactly-once via a transactional outbox
+
+Step state changes emit events to drive `run-phase`, notifications, and audit. Emitting an event and committing the business write as two separate operations risks a lost event or a duplicate. sherpa avoids this with a **transactional outbox**.
+
+<Steps>
+  <Step title="Write event and business change together" icon="pen">
+    A step's state-change event is written to `workflow_event_outbox` in the **same database transaction** as the business write. Either both commit or neither does.
+  </Step>
+  <Step title="Drain the outbox" icon="paper-plane">
+    `event-publisher` reads unpublished rows and sends them to Inngest.
+  </Step>
+  <Step title="Mark published" icon="check">
+    Each row is marked with `published_at` once sent, so it's never re-emitted. This gives an **exactly-once effect for the step-settle path**.
+  </Step>
+</Steps>
+
+<Warning>
+Exactly-once currently covers the **step-settle path**. Some peripheral events still use direct sends and aren't yet routed through the outbox; moving them onto it is future work.
+</Warning>
+
+## Append-only audit log
+
+Every step transition and action is recorded in `workflow_audit_log`, which is **append-only**: nothing is edited in place, the log only grows. It's **keyset-cursor paginated**, so reading the history of a long-running engagement is efficient and stable under concurrent writes.
+
+<Tip>
+"Who approved this, when, and on what evidence?" is a query against `workflow_audit_log` and the property-store journal, not an investigation. With the [intake snapshot](/concepts/engagement-lifecycle) and cited [compliance](/concepts/compliance) findings, this covers sherpa's defensibility.
+</Tip>
+
+## Reading and writing engagement data: the property store
+
+Steps don't keep private copies of engagement data. They read and write through the **property store**, a journaled single source of truth:
+
+| Table | Role |
+| --- | --- |
+| `field_definitions` | The schema of engagement fields |
+| `field_value_current` | The current value of each field |
+| `field_value_events` | The append-only journal of every change |
+| `field_write_batches` | Provenance: grouping and source of a set of writes |
+
+Every write carries a **source**: `intake_seed` (values from submission), `workflow_step` (values the engine sets as steps execute), or `human_edit`. Because current values, the full journal, and provenance live together, a step's decision rests on the current, authoritative state, and any field traces back to who set it and why.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Workflows (concept)" icon="route" href="/concepts/workflows">
+    The conceptual model: steps, actions, gates, and the reject-and-resolve loop.
+  </Card>
+  <Card title="Background jobs" icon="gears" href="/architecture/background-jobs">
+    The wider Inngest topology, including the supplier distribution waterfall.
+  </Card>
+  <Card title="Data model" icon="database" href="/architecture/data-model">
+    The tables behind instances, steps, actions, and the property store.
+  </Card>
+  <Card title="Security & multi-tenancy" icon="lock" href="/architecture/security">
+    How background contexts run engine work under `withOrgContext`.
+  </Card>
+</CardGroup>

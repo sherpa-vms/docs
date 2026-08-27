@@ -1,0 +1,8 @@
+# macOS
+.DS_Store
+
+# Conductor: personal per-machine settings (do not commit)
+.conductor/settings.local.toml
+
+# Mintlify local build cache
+.mintlify/

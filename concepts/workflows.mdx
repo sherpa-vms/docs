@@ -1,0 +1,125 @@
+---
+title: "Workflows"
+description: "How sherpa orchestrates an engagement after submission: template-driven steps and actions, gates, reject-and-resolve loops, and an append-only audit trail."
+---
+
+When a hiring manager submits an engagement, the work of coordinating it begins: approvals to gather, compliance to clear, candidates to source, a worker to onboard. sherpa handles this with a **workflow**, an orchestrated sequence of steps the engagement moves through, from approvals to sourcing to onboarding to live to offboarding.
+
+Workflows aren't hard-coded. They're driven by **templates** that admins install and configure, so each organization runs its own process without any code change.
+
+This page explains the workflow model conceptually. For the engineering (the Inngest topology, the transactional outbox, exactly-once execution), see [The workflow engine](/architecture/workflow-engine).
+
+## Template-driven, not hard-coded
+
+Each workflow is instantiated from a **template**. Templates are **versioned**, so a process can evolve without disturbing engagements already running on an earlier version. Admins install and configure templates in settings; when an engagement is submitted, sherpa materializes a live workflow from the appropriate template.
+
+<Note>
+Because the process lives in a template, "what phases does an engagement go through?" is an organization-specific question. Two companies on sherpa can run entirely different approval and onboarding flows. See [Administration](/guides/administration).
+</Note>
+
+## Two layers: steps and actions
+
+sherpa separates the engine from the inbox. This is the key mental model.
+
+<CardGroup cols={2}>
+  <Card title="Workflow steps" icon="diagram-project">
+    The engine's **state machine**. Steps are materialized from the template when the workflow is instantiated. Users never act on steps directly. A step can be automated, gated, or require human action.
+  </Card>
+  <Card title="Workflow actions" icon="inbox">
+    The human, agent, and system **inbox**. A step spawns one or more actions, one per assignee. Actions are what people actually see and complete.
+  </Card>
+</CardGroup>
+
+A step is the "what needs to happen" in the machine. An action is the "someone needs to do this" that lands in a person's queue. One step can spawn several actions: an approval step that fans out to three approvers spawns three actions.
+
+### Action lifecycle
+
+Each action moves through a bounded lifecycle:
+
+| State | Meaning |
+| --- | --- |
+| `pending` | Assigned and awaiting the assignee |
+| `completed` | The assignee acted (e.g. approved) |
+| `rejected` | The assignee declined (e.g. an approver rejected with a reason) |
+| `cancelled` | No longer needed and withdrawn |
+| `expired` | Its SLA elapsed without action |
+
+## Gates
+
+A **gate** is a conditional barrier between phases. The workflow can't cross a gate until its condition is met. For example, an engagement **must pass compliance before sourcing** opens. Gates keep the process honest: they make it structurally impossible to skip a required step, rather than relying on people to remember.
+
+<Warning>
+Gates enforce ordering. If compliance hasn't produced a passing verdict, the sourcing phase behind that gate won't open, no matter who tries to advance the engagement. See [Compliance](/concepts/compliance).
+</Warning>
+
+## Key patterns
+
+<AccordionGroup>
+  <Accordion title="Reject to resolution loop">
+    When an approver rejects an action, they must give a **reason**. That reason produces a **resolution action** routed back to the submitter, who corrects the issue. Once resolved, a fresh approval action is spawned. The loop is **bounded by a max-attempts cap**, so an engagement can't ping-pong indefinitely. After the cap, it escalates rather than looping forever.
+  </Accordion>
+  <Accordion title="Multi-approver fan-in">
+    A single approval step can require several approvers. `approvalsRequired` can be `'all'` (every approver must approve) or a number *N* (any N of them). Under `anyRejectsFails` semantics, a single rejection fails the step immediately, with no need to wait for the rest.
+  </Accordion>
+  <Accordion title="Role-based assignee resolution">
+    Actions are assigned by **role**, not hard-coded to individuals. When a step spawns its actions, sherpa resolves the role to the right people in the organization at that moment, so the workflow stays correct as teams change.
+  </Accordion>
+  <Accordion title="SLA and overdue handling">
+    Actions carry service-level expectations. An action that isn't completed in time can go **overdue** and ultimately `expired`, driving escalation so nothing stalls silently.
+  </Accordion>
+</AccordionGroup>
+
+## Context: dynamic blocks of evidence
+
+An action isn't handed to a human bare. Alongside each action, sherpa renders dynamic **blocks** of evidence so the person has the context to decide well:
+
+<CardGroup cols={2}>
+  <Card title="Scope summary" icon="list-check">
+    What the engagement is asking for.
+  </Card>
+  <Card title="Classification outcome" icon="scale-balanced">
+    The class and the reasoning behind it. See [Classification](/concepts/classification).
+  </Card>
+  <Card title="Risk flags" icon="triangle-exclamation">
+    Compliance indicators and the zone. See [Compliance](/concepts/compliance).
+  </Card>
+  <Card title="Approval chain" icon="users-line">
+    Who has approved, who is still pending.
+  </Card>
+  <Card title="Audit trail" icon="clock-rotate-left">
+    What has already happened on this engagement.
+  </Card>
+</CardGroup>
+
+An approver sees the classification verdict, the compliance risk, and the history in one place: enough to approve or reject with confidence, without hunting through the app.
+
+## The property store: one source of truth
+
+Steps don't each keep their own copy of the engagement's data. They read from and write to the **property store**, the single source of truth for engagement facts (job title, budget, dates, cost center). Every value is **journaled with the actor and the source** that set it, so any field can be traced to who changed it and where the change came from.
+
+This lets a step's decision rest on the current, authoritative state of the engagement rather than a stale local copy.
+
+## Everything is on the record
+
+Every step transition and every action is written to an **append-only audit log**. Nothing is edited in place; the log only grows. With the [intake snapshot](/concepts/engagement-lifecycle), the journaled property store, and cited [compliance](/concepts/compliance) findings, the audit log completes sherpa's defensibility story: the full history of how an engagement was decided and executed is permanently on the record.
+
+<Tip>
+"Who approved this, when, and on what evidence?" is a query against the audit log and the property-store journal, not an investigation.
+</Tip>
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="The workflow engine" icon="server" href="/architecture/workflow-engine">
+    The engineering: Inngest topology, transactional outbox, exactly-once execution.
+  </Card>
+  <Card title="The engagement lifecycle" icon="route" href="/concepts/engagement-lifecycle">
+    Where the workflow sits in the end-to-end flow.
+  </Card>
+  <Card title="Compliance" icon="shield-check" href="/concepts/compliance">
+    The gate the workflow enforces before sourcing opens.
+  </Card>
+  <Card title="Administration" icon="gear" href="/guides/administration">
+    Installing and configuring workflow templates.
+  </Card>
+</CardGroup>

@@ -1,0 +1,47 @@
+---
+title: "Authentication"
+description: "How to authenticate requests to the sherpa API using API keys."
+---
+
+Every request to the sherpa API must be authenticated. The API accepts a **bearer token** in the `Authorization` header.
+
+## API keys
+
+For server-to-server integrations, use an API key. An organization admin creates one in **Settings → API keys**.
+
+<Warning>
+An API key carries your organization's access. Store it as a secret (environment variable or secrets manager), never commit it to source control, and rotate it if it may have been exposed.
+</Warning>
+
+## Making an authenticated request
+
+Send the key as a bearer token:
+
+```bash
+curl https://api.sherpahq.ai/suppliers \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json"
+```
+
+```ts
+const res = await fetch("https://api.sherpahq.ai/suppliers", {
+  headers: {
+    Authorization: `Bearer ${process.env.SHERPA_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+});
+```
+
+## Scope and permissions
+
+- A key is scoped to the **organization** (or supplier) that created it, and can only access that tenant's data. The same [Row-Level Security](/architecture/security) that protects the app applies to the API.
+- Some endpoints require specific roles (for example, admin-only configuration endpoints). Valid credentials with insufficient permissions return `403 Forbidden`.
+
+## Errors
+
+| Status | Meaning |
+| --- | --- |
+| `401 Unauthorized` | Missing, malformed, or invalid token. |
+| `403 Forbidden` | Authenticated, but not permitted to perform this action. |
+
+If you get a `401`, check that the `Authorization` header is present and the key hasn't been revoked. If you get a `403`, the key is valid but lacks the required role for that endpoint.

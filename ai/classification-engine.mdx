@@ -1,0 +1,185 @@
+---
+title: "The classification engine"
+description: "sherpa's explainable-AI classifier: a hierarchical naive Bayes model with cluster damping that decides an engagement's class with a reproducible, auditable confidence score."
+---
+
+The **classification engine** makes sherpa's most important decision. It classifies an engagement into one of four values:
+
+`contingent_labor` · `freelancer` · `sow` · `undetermined`
+
+This call drives the compliance rules, the remaining scoping questions, and how the work is sourced. Get it wrong and you risk *Scheinselbständigkeit* (sham self-employment) and the audits that follow.
+
+The engine is explainable statistical inference. It is a **hierarchical naive Bayes classifier with cluster-damping regularization**, built for two things: audit reproducibility, and a clean mapping onto German legal doctrine. That doctrine is the *Gesamtbild der Tätigkeit*, the "overall picture of the activity" that courts weigh rather than any single fact.
+
+<Note>
+For the conceptual overview of classes and why classification matters, see [Engagement classification](/concepts/classification).
+</Note>
+
+## The core idea
+
+A classification is a **posterior** over the classes, built from two ingredients:
+
+```text
+posterior = softmax( prior + Σ_clusters damped_cluster_contribution )
+```
+
+- The **prior** is what the job title alone suggests.
+- Each **cluster** contributes evidence from the user's answers, damped so no single line of reasoning can dominate.
+
+The scoring math is deterministic. The LLM only extracts and interprets answers into structured signal. Turning that signal into a verdict is reproducible code: the same inputs always yield the same output.
+
+## The prior: from the job title
+
+The user's role description is **embedding-matched** against a catalog of roughly **5,000 calibrated job titles**, each pre-labeled with a class distribution.
+
+<Steps>
+  <Step title="Embed and match">
+    The description is embedded and compared to the catalog. The **top-5** most similar titles are retrieved.
+  </Step>
+  <Step title="Softmax-weight the matches">
+    The five matches are combined with a **softmax** over their similarities at a low temperature (~0.15), so the closest title dominates but near-ties are blended.
+  </Step>
+  <Step title="Fall back when the match is weak">
+    If the best similarity is below ~0.55, the engine distrusts the title signal and **falls back toward a uniform prior**, letting the answers carry the decision.
+  </Step>
+</Steps>
+
+The prior is a starting belief, not a verdict. Weak title evidence just means the engine starts closer to "I don't know yet."
+
+## The evidence: from the answers
+
+sherpa maintains a **catalog of questions**, each carrying **class-conditional likelihoods** (`P(answer | class)`) calibrated to how strongly a given answer points at each class.
+
+Each question belongs to a **cluster**, a line of legal reasoning:
+
+<CardGroup cols={2}>
+  <Card title="Integration" icon="diagram-project">
+    Is the worker embedded in your team and processes?
+  </Card>
+  <Card title="Direction & control" icon="user-gear">
+    Who decides how, when, and where the work is done?
+  </Card>
+  <Card title="Deliverables" icon="box-open">
+    Is the work an outcome, or ongoing effort?
+  </Card>
+  <Card title="Entrepreneurial risk" icon="chart-line">
+    Does the worker bear commercial risk and profit opportunity?
+  </Card>
+  <Card title="Tools & premises" icon="screwdriver-wrench">
+    Whose equipment and workplace are used?
+  </Card>
+</CardGroup>
+
+### Per-question contribution
+
+Each answered question contributes a **weighted log-likelihood ratio** to its cluster:
+
+```text
+contribution = weight × log( P(answer | class) / P(answer | reference_class) )
+
+weight = discriminative_power × min(extraction_confidence, 0.7)
+```
+
+Two things shape the weight:
+
+- **Discriminative power**: how well the question separates the classes. A question everyone answers the same way carries little.
+- **Extraction confidence**: how sure the extractor was about the answer, **capped at 0.7**. Even a perfectly extracted answer can't be treated as certain, because the underlying fact may still be ambiguous.
+
+### Four-valued answer status
+
+Answers are not binary. Every question can resolve to one of four states:
+
+| Status | Meaning |
+| --- | --- |
+| `yes` | The condition holds. |
+| `no` | The condition does not hold. |
+| `undetermined` | The user genuinely doesn't know. |
+| `refused` | The user declined to answer. |
+
+Distinguishing not-knowing from refusing matters: they carry different evidential weight and different implications for how the engine proceeds.
+
+## Damping: why redundant answers can't stack
+
+Naive Bayes assumes answers are independent. In reality they aren't. Five questions in the *direction/control* cluster largely restate the same fact. Left unchecked, that correlation would let a user pile on redundant same-cluster evidence to manufacture false confidence.
+
+sherpa prevents this with two layers of `tanh` damping:
+
+<AccordionGroup>
+  <Accordion title="Within-cluster damping (κ_g cap)">
+    The summed evidence inside a cluster is passed through a `tanh`, capping each cluster's total influence (a per-cluster κ_g). Redundant answers in the same cluster hit diminishing returns: the sixth control question adds almost nothing.
+  </Accordion>
+  <Accordion title="Global damping">
+    An outer `tanh` caps the combined contribution across clusters, so several correlated clusters can't stack into overstated certainty.
+  </Accordion>
+</AccordionGroup>
+
+This is the *Gesamtbild* principle as math: the overall picture is a bounded synthesis of independent lines of reasoning, not a raw tally.
+
+## Confidence: peakedness and sufficiency
+
+The posterior tells you the most likely class. **Confidence** tells you how much to trust it, and it is deliberately conservative:
+
+```text
+confidence = min(peakedness, sufficiency)
+```
+
+- **Peakedness**: the margin between the top class and the runner-up. A near-tie is not confident even if one class edges ahead.
+- **Sufficiency**: a saturating function of the total effective evidence and effective sample size. A confident-looking posterior built on one answer is not sufficient.
+
+Taking the minimum means confidence is limited by whichever is worse. A sharp verdict on thin evidence is capped by sufficiency; abundant evidence pointing at a coin-flip is capped by peakedness.
+
+<Warning>
+A single answer can never produce confidence above ~0.25. No lone fact is decisive, in line with the legal doctrine the engine models.
+</Warning>
+
+## Choosing what to ask next
+
+The engine doesn't run a fixed script. It picks the **most informative next question** using **information-gain / gain-ratio ranking** over the unanswered catalog: the question expected to most reduce uncertainty given everything answered so far. This keeps intake short.
+
+## When to stop
+
+Termination is rule-based. The engine stops and outputs a verdict when any of these holds:
+
+<Steps>
+  <Step title="Confident and complete">
+    Confidence reaches ~0.70 **and** all clusters are resolved → output the `argmax` class.
+  </Step>
+  <Step title="Very low entropy">
+    The posterior is so peaked that further questions can't change the outcome.
+  </Step>
+  <Step title="All clusters resolved">
+    Every line of reasoning has been covered.
+  </Step>
+  <Step title="Question budget exhausted">
+    At the cap of ~12 questions. If confidence still isn't there, the engine outputs **`undetermined`** rather than guess.
+  </Step>
+</Steps>
+
+Returning `undetermined` is intended behavior. False confidence is worse than an honest "not enough evidence."
+
+## Telemetry: every verdict is reproducible
+
+A verdict persists its complete reasoning trace:
+
+- the **prior signal** (which titles matched, at what similarity);
+- the **per-question log-LRs** and their weights;
+- the **per-cluster damped contributions**;
+- the **confidence components** (peakedness and sufficiency);
+- **version stamps**: scorer code version, config version, and knowledge version.
+
+Because the scoring is deterministic and every input is stored, any verdict can be recomputed exactly years later, answering a DRV auditor's "why was this classified this way?" See [Deutsche Rentenversicherung](/concepts/glossary) in the glossary and [Compliance](/concepts/compliance).
+
+<Tip>
+The version stamps let sherpa reproduce a verdict as it was scored at the time, even after the model, config, or knowledge base has been updated.
+</Tip>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Engagement classification" icon="scale-balanced" href="/concepts/classification">
+    The conceptual overview of classes and why classification matters.
+  </Card>
+  <Card title="Reclassification" icon="rotate" href="/ai/reclassification">
+    The human-in-the-loop counterpart: challenge and revise a verdict.
+  </Card>
+</CardGroup>

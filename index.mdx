@@ -1,97 +1,101 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "What is sherpa?"
+description: "sherpa is the AI Operating System for External Workforce Management. AI agents run your external workforce program end to end."
 ---
 
-## Setting up this
+sherpa is the **AI Operating System for External Workforce Management**. Its AI agents run your external workforce program end to end, across every worker type: sourcing, onboarding, compliance, and payments. You set the goals and the agents do the work.
 
-Get your documentation site up and running in minutes.
+It does what your VMS and MSP do today, autonomously, and goes further. Instead of static forms and manual coordination, agents carry each engagement from a hiring manager's first request through to a paid, compliant worker. They meet your team where they already work: Slack, email, Teams, or voice.
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Stand up your first engagement, from intake to sourcing, in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Key concepts" icon="book" href="/concepts/glossary">
+    Worker types, engagements, classification, compliance, and the terms you'll see.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="How the agents work" icon="wand-magic-sparkles" href="/ai/overview">
+    Inside sherpa's intake, classification, and compliance agents.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API reference" icon="terminal" href="/api-reference/introduction">
+    Integrate sherpa with your HRIS, ERP, and procurement systems.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Every worker type
 
-Everything you need to create world-class documentation.
+One platform for the whole external workforce, from intake and classification through sourcing, contracting, onboarding, billing, and payment. Rate intelligence, compliance, and analytics are built in.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="Contingent labor" icon="users">
+    Source, engage, and manage temporary workers, with direct sourcing and autonomous interview coordination.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Freelancers / ICs" icon="user">
+    Engage independent professionals compliantly, with a built-in Agent of Record and continuous compliance checks.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="SOW / services" icon="file-contract">
+    Manage supplier-delivered projects with full scope and milestone tracking.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="AI agents" icon="robot">
+    Govern, scope, and pay for autonomous AI systems that perform work. <em>Coming soon.</em>
   </Card>
-</Columns>
+</CardGroup>
 
-## Need inspiration?
+## How sherpa runs your program
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+Every phase of an engagement, run by agents.
+
+<Steps>
+  <Step title="Intake & classification" icon="comments">
+    Hiring managers submit requests by Slack, email, Teams, or voice. sherpa captures the intent, classifies the engagement, and starts the work.
+  </Step>
+  <Step title="Scope & collaboration" icon="pen-ruler">
+    Agents draft the scope, role, and budget, then refine them with your team where they already work.
+  </Step>
+  <Step title="Sourcing" icon="share-nodes">
+    Rates benchmarked against the market. Candidates and suppliers matched from your approved panels and ranked by fit.
+  </Step>
+  <Step title="Interviewing" icon="clipboard-question">
+    sherpa runs role-specific screening interviews and scores answers against a rubric. Your team meets the shortlist.
+  </Step>
+  <Step title="Hiring & onboarding" icon="user-check">
+    Documents collected, compliance cleared, contracts signed, access provisioned. The engagement goes live.
+  </Step>
+  <Step title="Active management & payment" icon="wallet">
+    A PM agent tracks timesheets and spend, and releases payments once outcomes are verified.
+  </Step>
+</Steps>
+
+## Why classification matters
+
+The most consequential decision in any engagement is how a worker is engaged: contingent labor, freelancer, or a statement of work. It sets the compliance rules, the questions the agents ask, and how the work is sourced.
+
+Get it wrong and the exposure is real. In Germany, misclassifying a de-facto employee as a freelancer can mean penalties and retroactive social-security liability in the hundreds of thousands of euros. So sherpa treats classification as explainable, reproducible inference. Each verdict carries its evidence, a confidence score, and an audit trail. See [Classification](/concepts/classification) and [Compliance](/concepts/compliance).
+
+## sherpa vs. legacy VMS & MSP
+
+|  | Legacy VMS & MSP | sherpa |
+| --- | --- | --- |
+| The engagement | Static forms and manual coordination | Autonomous agents, end to end |
+| Compliance | Manual checks, static reports | Continuous and autonomous |
+| Adoption | Low; users route around it | High; agents meet users where they work |
+| Time to engage | Weeks | Days |
+| Time to go live | 6 to 12 months | Weeks |
+| Analytics | Static and delayed | Real-time |
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="The engagement lifecycle" icon="route" href="/concepts/engagement-lifecycle">
+    Follow an engagement from intake through payment.
+  </Card>
+  <Card title="Using sherpa" icon="laptop" href="/guides/demand-intake">
+    Task-based guides for everyday work.
+  </Card>
+  <Card title="For suppliers" icon="handshake" href="/suppliers/overview">
+    How vendors receive opportunities and propose candidates.
+  </Card>
+  <Card title="Platform & architecture" icon="server" href="/architecture/overview">
+    The technical foundations.
+  </Card>
+</CardGroup>

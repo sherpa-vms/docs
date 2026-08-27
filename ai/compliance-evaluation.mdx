@@ -1,0 +1,149 @@
+---
+title: "Compliance evaluation"
+description: "sherpa's retrieval-augmented compliance pipeline (retrieve, evaluate, score, critique) that turns an engagement into a cited GREEN / AMBER / RED verdict grounded only in real law."
+---
+
+Once an engagement is classified and scoped, sherpa screens it against the law. The **compliance evaluation** pipeline produces a **GREEN / AMBER / RED** verdict with structured risk indicators, each grounded in a real, retrieved legal provision. Citations are never fabricated.
+
+For the conceptual overview of zones, indicators, and what the verdict means, see [Compliance](/concepts/compliance).
+
+## The four steps
+
+Retrieval, reasoning, scoring, and review are separated so each can be trusted independently. Only two of the four steps involve an LLM; the rest is deterministic code.
+
+<Steps>
+  <Step title="Retrieve" icon="magnifying-glass">
+    A retrieval-augmented step pulls the most relevant legal provisions from a compliance corpus.
+  </Step>
+  <Step title="Evaluate" icon="brain">
+    A reasoning model reads the scenario plus the retrieved law and emits a structured verdict.
+  </Step>
+  <Step title="Score" icon="calculator">
+    A deterministic pure-function scorer maps the indicators to a zone.
+  </Step>
+  <Step title="Critique" icon="gavel">
+    An adversarial self-critique reviews RED verdicts and can only soften them, never harden them.
+  </Step>
+</Steps>
+
+## 1. Retrieve
+
+Legal sources are ingested ahead of time through a standard RAG ingestion path:
+
+```text
+URL → document → chunked → embedded → vector store
+```
+
+At evaluation time, the pipeline retrieves the **~25 most relevant legal chunks** for the scenario. The retrieval step is fully **traced**, so you can see which chunks were pulled for any given verdict.
+
+<Tip>
+Pre-retrieving the relevant law lets the evaluator work in a single reasoning step (below). The hard search work happens before the model runs.
+</Tip>
+
+## 2. Evaluate
+
+A **compliance evaluator agent**, a larger reasoning model, reads the engagement scenario together with the retrieved chunks. It **walks the chunks deterministically** and emits its findings as a **structured verdict via a tool call**. There is **no free-text fallback**: the output is structured, or it fails loudly.
+
+### The structured output
+
+The verdict is a list of **indicators** across roughly **12 legal dimensions**:
+
+<CardGroup cols={3}>
+  <Card title="employment_classification" icon="scale-balanced" />
+  <Card title="tenure" icon="hourglass-half" />
+  <Card title="licensing" icon="id-badge" />
+  <Card title="integration" icon="diagram-project" />
+  <Card title="pay_compliance" icon="money-bill" />
+  <Card title="contract_type" icon="file-contract" />
+  <Card title="former_employee" icon="user-clock" />
+  <Card title="data_protection" icon="lock" />
+  <Card title="health_safety" icon="helmet-safety" />
+  <Card title="works_council" icon="users-line" />
+  <Card title="working_time" icon="clock" />
+  <Card title="commercial_compliance" icon="building-columns" />
+</CardGroup>
+
+Each **indicator** carries:
+
+| Field | Meaning |
+| --- | --- |
+| `dimension` | Which of the ~12 legal dimensions it concerns. |
+| `direction` | `VIOLATION` · `POTENTIAL_VIOLATION` · `COMPLIANT`. |
+| `severity` | `HIGH` · `MEDIUM` · `LOW`, justified **independently** of direction. |
+| `reasoning` | Why the evaluator reached this finding. |
+| `triggering_fact` | The specific scenario fact that triggered it. |
+| `citations` | The retrieved legal chunks the finding rests on. |
+
+The verdict as a whole also records:
+
+- **`has_compound_risk`**: whether indicators combine into a larger risk than any one alone;
+- a **human classification label**, e.g. *verdeckte Arbeitnehmerüberlassung* (disguised labor leasing);
+- **`information_gaps[]`**: facts that were missing and would sharpen the verdict;
+- **`conditions[]`**: remediation steps that would improve the outcome.
+
+### One step, zero tool calls (usually)
+
+Because the relevant law is already retrieved and handed to the evaluator, **most evaluations complete in a single LLM step with zero tool calls**. The tools `searchLaw`, `readSection`, and `listSections` exist as escape hatches: if the evaluator judges a dimension uncovered by the pre-retrieved chunks, it can reach for more. Usually it doesn't need to.
+
+## 3. Score
+
+Turning indicators into a zone is not left to the model. A **deterministic, pure-function scorer** maps the indicator set to a zone:
+
+<CardGroup cols={3}>
+  <Card title="GREEN" icon="circle-check">
+    No indicators, or all `COMPLIANT` / low-severity.
+  </Card>
+  <Card title="AMBER" icon="triangle-exclamation">
+    Intermediate risk: findings that warrant attention but aren't a clear violation.
+  </Card>
+  <Card title="RED" icon="circle-xmark">
+    Any `VIOLATION`, or certain high-severity `POTENTIAL_VIOLATION` patterns.
+  </Card>
+</CardGroup>
+
+The scorer is a pure function of the indicators, so the **same indicators always produce the same zone**. The zone is reproducible and can be recomputed from the stored verdict.
+
+## 4. Critique
+
+RED verdicts get a second look from an **adversarial self-critique**, a strong model that reviews the verdict in a formal-debate style, arguing against it.
+
+<Warning>
+The critique can **only downgrade RED → AMBER**, and only with **explicit counter-reasoning**. It can **never upgrade** a verdict. The asymmetry is intentional: the system can talk itself out of alarm with a stated argument, but never into it silently.
+</Warning>
+
+AMBER verdicts that began as RED come from here, and every such downgrade carries the counter-reasoning that justified it.
+
+## Grounding and auditability
+
+Two properties run through the pipeline:
+
+<AccordionGroup>
+  <Accordion title="Grounded only in retrieved law">
+    Findings cite only the chunks that were actually retrieved. The evaluator does not fabricate citations. If the law isn't in the corpus, it isn't in the verdict, though it may surface as an `information_gap`.
+  </Accordion>
+  <Accordion title="Fully persisted, fully reproducible">
+    The complete input and output are persisted for every verdict: the scenario, retrieved chunks, indicators, zone, and critique. Combined with the deterministic scorer, that makes any verdict **audit-reproducible** after the fact.
+  </Accordion>
+</AccordionGroup>
+
+## The compliance supervisor
+
+Users don't interact with the raw pipeline. A **compliance supervisor agent** orchestrates the workflow conversationally and presents the result in digestible form:
+
+- the **zone** (GREEN / AMBER / RED),
+- a short **classification** label,
+- the **1 to 3 load-bearing indicators** that drove the verdict,
+- the **conditions** for improving it.
+
+The full structured verdict remains available underneath for anyone who needs the detail or the audit trail.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Compliance" icon="shield-check" href="/concepts/compliance">
+    The conceptual overview of zones, indicators, and what a verdict means.
+  </Card>
+  <Card title="How sherpa's AI works" icon="microchip" href="/ai/overview">
+    Where compliance evaluation fits among sherpa's AI systems.
+  </Card>
+</CardGroup>

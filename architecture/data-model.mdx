@@ -1,0 +1,146 @@
+---
+title: "Data model"
+description: "sherpa's core entities and how they relate: organizations, engagements, suppliers, workers, org-scoped config, and supplier distribution, on PostgreSQL with Drizzle and pgvector."
+---
+
+sherpa's data lives in **PostgreSQL**, accessed through the **Drizzle ORM**, with **pgvector** for embeddings. This page maps the core entities and their relationships. Every customer-facing table carries an `organizationId` and is protected by Row-Level Security. See [Security & multi-tenancy](/architecture/security) for how that isolation works.
+
+<Note>
+There are **two databases**: the main application database (everything on this page) and the **Mastra agent database** (the AI service's own store). A separate **compliance corpus schema** holds retrieval source material.
+</Note>
+
+## Identity and tenancy
+
+<CardGroup cols={2}>
+  <Card title="organizations" icon="building">
+    The **tenant root**. Carries `workosOrgId` linking it to WorkOS. Almost everything else is scoped to an organization.
+  </Card>
+  <Card title="profiles" icon="user">
+    User identity: `workosUserId`, `email`, `name`. A person, independent of which orgs they belong to.
+  </Card>
+  <Card title="organization_members" icon="users">
+    Membership + roles, linking `profiles` ↔ `organizations`. Roles: **admin**, **hiring_manager**, **approver**.
+  </Card>
+  <Card title="suppliers" icon="handshake">
+    A vendor company. **Global**, not org-scoped: `name`, `domain`, `taxId`, `address`. Joined to orgs via a junction (below).
+  </Card>
+</CardGroup>
+
+## The engagement and what hangs off it
+
+The **engagement** is sherpa's central object. It belongs to an organization and a user, and carries the `phase`, `classificationType`, `countryCode`, classification **scores / flags / signals**, canvas anchor fields, and timestamps. Most other engagement-related entities reference it.
+
+```text
+engagements
+├─ requisitions              budget, currency, paymentType, start/end,
+│                            legalEntityId, jobFamilyId,
+│                            procurementCategoryId, openings
+├─ classification_results    snapshot of type / scores / flags
+├─ intake_snapshots          append-only, versioned, immutable scoping payload
+├─ block_instances           the canvas write model
+├─ pending_proposals         AI edits awaiting acceptance
+├─ workflow_instances
+│  ├─ workflow_steps
+│  ├─ workflow_gates
+│  └─ workflow_audit_log
+└─ property store
+   ├─ field_definitions
+   ├─ field_value_current
+   ├─ field_value_events     the change journal
+   └─ field_write_batches    write provenance
+```
+
+<AccordionGroup>
+  <Accordion title="requisitions">
+    The formal, structured request produced from intake: `budget`, `currency`, `paymentType`, start/end dates, `legalEntityId`, `jobFamilyId`, `procurementCategoryId`, and `openings`. This is what gets marketed to suppliers.
+  </Accordion>
+  <Accordion title="classification_results">
+    A snapshot of the classification `type`, `scores`, and `flags` for the engagement. See [Classification](/concepts/classification).
+  </Accordion>
+  <Accordion title="intake_snapshots">
+    **Append-only and versioned**: an immutable payload of the scoping state at submission. Later corrections never overwrite a snapshot; they're recorded separately. This is the creation-time evidence for audit.
+  </Accordion>
+  <Accordion title="block_instances / pending_proposals">
+    `block_instances` is the **canvas write model**: the form and document blocks a user edits during intake. `pending_proposals` holds **AI-suggested edits** awaiting the user's acceptance.
+  </Accordion>
+  <Accordion title="workflow_instances (+ steps, gates, audit log)">
+    The live [workflow](/architecture/workflow-engine): the instance, its `workflow_steps` state machine, its `workflow_gates`, and the append-only `workflow_audit_log`.
+  </Accordion>
+  <Accordion title="Property store">
+    The journaled single source of truth for engagement facts: `field_definitions` (schema), `field_value_current` (current values), `field_value_events` (the change journal), `field_write_batches` (provenance). Detailed in [the workflow engine](/architecture/workflow-engine#reading-and-writing-engagement-data-the-property-store).
+  </Accordion>
+</AccordionGroup>
+
+## Suppliers and workers
+
+`suppliers` are **global** vendor companies. A supplier joins an organization through a junction, which lets a single supplier serve **multiple organizations**.
+
+<CardGroup cols={2}>
+  <Card title="supplier_organizations" icon="link">
+    The junction linking a `supplier` to an `organization`: `status` and an `invite token`. Supports multi-org suppliers.
+  </Card>
+  <Card title="workers" icon="id-badge">
+    A supplier's candidates: `name`, `skills[]`, `category[]`, `jobTitle`, `experience`, `cvUrl`. **Soft-deleted** via `deletedAt`.
+  </Card>
+</CardGroup>
+
+## Organization-scoped configuration
+
+These entities configure how an org operates. All are org-scoped and RLS-protected.
+
+| Entity | Key fields |
+| --- | --- |
+| `legal_entities` | country, currency |
+| `cost_centers` | glAccount, legalEntityId, buId, budget, owner / controller |
+| `business_units` | organizational grouping |
+| `job_families` | the role taxonomy / job catalog |
+| `procurement_taxonomy_nodes` | procurement category tree |
+| `document_templates` (+ versions + events) | reusable JD / SOW structures |
+
+## Supplier distribution
+
+Distribution splits a **config plane** from an **execution plane**: the reusable strategy versus the record of an actual run. This mirrors the [background job](/architecture/background-jobs) that drives it.
+
+```text
+Config plane
+distribution_strategies         keyed to org + legal entity + classification
+│                               + job family / category; draft | published | archived
+└─ distribution_tiers           position, releaseAfterMinutes, isOpenTier
+   └─ distribution_targets      supplier | master_vendor | demo
+
+Execution plane
+distribution_releases           releaseCycle, status, snapshot, openings / filled
+├─ release_tiers
+├─ release_targets
+├─ release_events
+└─ control_commands
+```
+
+A **strategy** is keyed to an organization, legal entity, classification, and job family/category, and moves through `draft → published → archived`. It contains ordered **tiers** (`position`, `releaseAfterMinutes`, `isOpenTier`), each with **targets** (a `supplier`, a `master_vendor`, or a `demo` entry). A **release** is one execution of a strategy against an engagement, with its own `releaseCycle`, `snapshot`, and `openings`/`filled` counts, plus its tiers, targets, events, and control commands.
+
+## The compliance corpus
+
+The compliance retrieval corpus lives in **its own schema**, structured for retrieval-augmented compliance evaluation:
+
+```text
+sources → components → chunks (with embeddings)
+```
+
+Chunks carry **pgvector** embeddings for similarity search. See [Compliance](/concepts/compliance).
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Security & multi-tenancy" icon="lock" href="/architecture/security">
+    How `organizationId` and RLS isolate every tenant's rows.
+  </Card>
+  <Card title="The engagement lifecycle" icon="route" href="/concepts/engagement-lifecycle">
+    How the engagement moves through its phases.
+  </Card>
+  <Card title="The workflow engine" icon="diagram-project" href="/architecture/workflow-engine">
+    The tables behind instances, steps, and the property store.
+  </Card>
+  <Card title="API reference" icon="code" href="/api-reference/introduction">
+    The exact, current API surface over these entities.
+  </Card>
+</CardGroup>

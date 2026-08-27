@@ -1,44 +1,43 @@
-# Mintlify Starter Kit
+# Sherpa Documentation
 
-Use the starter kit to get your docs deployed and ready to customize.
+The documentation site for **sherpa** — the AI Operating System for External Workforce Management. AI agents that run your external workforce program end to end. Built with [Mintlify](https://mintlify.com).
 
-Click the green **Use this template** button at the top of this repo to copy the Mintlify starter kit. The starter kit contains examples with
+## Structure
 
-- Guide pages
-- Navigation
-- Customizations
-- API reference pages
-- Use of popular components
+- `docs.json` — site config: navigation, theme, branding.
+- `index.mdx`, `quickstart.mdx` — top-level getting-started pages.
+- `concepts/` — core domain concepts (engagement lifecycle, classification, compliance, suppliers & sourcing, workflows, glossary).
+- `guides/` — task-based how-to guides for organization users.
+- `suppliers/` — supplier (vendor) portal documentation.
+- `ai/` — how Sherpa's AI works (intake agent, classification engine, reclassification, compliance evaluation).
+- `architecture/` — technical foundations (security & multi-tenancy, workflow engine, background jobs, data model).
+- `api-reference/` — API overview, authentication, and endpoints auto-generated from `api-reference/openapi.json`.
 
-**[Follow the full quickstart guide](https://starter.mintlify.com/quickstart)**
+The `openapi.json` is copied from the `sherpa-app` monorepo; regenerate it there (`bun generate:api`) and re-copy when the API changes.
 
-## Development
+## Local development
 
-Install the [Mintlify CLI](https://www.npmjs.com/package/mint) to preview your documentation changes locally. To install, use the following command:
+Install the Mintlify CLI:
 
-```
+```bash
 npm i -g mint
 ```
 
-Run the following command at the root of your documentation, where your `docs.json` is located:
+> **Note:** the Mintlify CLI requires an LTS version of Node (≤ 22). It does not run on Node 25+.
 
+Run the dev server from the repo root (where `docs.json` lives):
+
+```bash
+mint dev            # preview at http://localhost:3000
+mint broken-links   # validate internal links
 ```
-mint dev
-```
 
-View your local preview at `http://localhost:3000`.
+## Publishing
 
-## Publishing changes
+Changes pushed to the default branch deploy automatically via the Mintlify GitHub app.
 
-Install our GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app) to propagate changes from your repo to your deployment. Changes are deployed to production automatically after pushing to the default branch.
+## Troubleshooting
 
-## Need help?
-
-### Troubleshooting
-
-- If your dev environment isn't running: Run `mint update` to ensure you have the most recent version of the CLI.
-- If a page loads as a 404: Make sure you are running in a folder with a valid `docs.json`.
-
-### Resources
-- [Mintlify documentation](https://mintlify.com/docs)
-- [Mintlify community](https://mintlify.com/community)
+- **`mintlify is not supported on node versions 25+`** — switch to Node LTS (e.g. `nvm use 22`).
+- **A page 404s** — make sure it's listed in `docs.json` navigation and the path matches the `.mdx` file.
+- **CLI out of date** — run `mint update`.

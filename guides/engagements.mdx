@@ -1,0 +1,111 @@
+---
+title: "Managing engagements"
+description: "Track engagements, work the detail tabs, advance workflow actions and approvals, and ask sherpa about an engagement."
+---
+
+Once a requisition is submitted, it becomes an **engagement**, the central object you manage in sherpa. This guide covers finding engagements, reading the detail view, and moving one through its workflow.
+
+An engagement's phases after submission come from your organization's **workflow template**, not hard-coded logic. See [Workflows](/concepts/workflows).
+
+## The engagements list
+
+Open **Engagements** for a table of everything in flight. Each row shows status, job title, budget, and timeline.
+
+- **Search** by job title or keyword.
+- **Filter** by status and other columns to narrow the list.
+- **Open** a row to go to its detail view.
+
+Use the list as your queue. It's the fastest way to see what's waiting on you and what stage each engagement is in.
+
+## The engagement detail
+
+The detail view is organized into tabs. Which tabs appear depends on how far the engagement has progressed. Some are gated behind workflow actions.
+
+<CardGroup cols={2}>
+  <Card title="Overview" icon="gauge">
+    Current workflow state plus the actions you can take right now.
+  </Card>
+  <Card title="Details" icon="list">
+    A property sheet of the engagement's metadata: the scoped requisition data.
+  </Card>
+  <Card title="Sourcing" icon="share-nodes">
+    Appears once the engagement reaches sourcing. Distribution plan, proposals, and award.
+  </Card>
+</CardGroup>
+
+### Overview tab
+
+The Overview tab is where you drive the engagement forward. It shows:
+
+- The current **workflow state**.
+- A carousel of **contextual workflow actions**: the things you can do next, such as approve, assign, start sourcing, or award. Only actions valid at the current state appear.
+- A **sticky action bar** that keeps the primary action in reach as you scroll.
+
+### Details tab
+
+The Details tab is a property sheet of the requisition data captured during intake: class, seniority, skills, budget, dates, deliverables, and so on. Use it to confirm what was scoped and reference specifics while you work.
+
+<Note>
+The intake snapshot taken at submission is immutable. Corrections after submission are journaled separately, preserving the original creation-time record for the audit trail.
+</Note>
+
+## Working workflow actions
+
+Workflow actions advance an engagement. Each moves it from one state to the next, and sherpa only offers actions that are valid right now.
+
+<Steps>
+  <Step title="Pick the action" icon="hand-pointer">
+    On the Overview tab, choose an action from the contextual list or the sticky action bar.
+  </Step>
+  <Step title="Provide what it needs" icon="keyboard">
+    Some actions ask for input: an assignee, a note, or a decision. Fill it in.
+  </Step>
+  <Step title="Confirm" icon="check">
+    Confirming advances the engagement. The state updates and the next actions appear.
+  </Step>
+</Steps>
+
+<Tip>
+Some actions **gate later tabs**. The Sourcing tab appears only once you've taken the action that starts sourcing. If a tab you expect is missing, there's likely an action to take first.
+</Tip>
+
+### Approvals
+
+Many workflows include approval steps. When an engagement is waiting on you, the approval shows up as a contextual action on the Overview tab.
+
+- **Approve** to advance the engagement.
+- **Reject** to send it back. Reject-and-resolve loops let the previous owner address the issue and resubmit.
+
+Workflows can require multiple approvers, with the step completing only once the required approvals are in (fan-in). Every approval, rejection, and transition is written to an append-only audit log. See [Workflows](/concepts/workflows).
+
+## The sherpa side panel
+
+A resizable side panel travels with you on the engagement detail. It has two modes:
+
+<AccordionGroup>
+  <Accordion title="sherpa" icon="wand-magic-sparkles">
+    Ask sherpa about *this* engagement: its classification, compliance findings, scoped details, or what to do next. sherpa answers in the context of the engagement you're looking at, so you don't have to re-explain it.
+  </Accordion>
+  <Accordion title="Comments" icon="comments">
+    Discussion on the engagement with your team. (Coming soon.)
+  </Accordion>
+</AccordionGroup>
+
+Drag the panel edge to resize it and keep the conversation open beside the tab you're working in.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Sourcing candidates" icon="share-nodes" href="/guides/sourcing">
+    Once you reach sourcing, release to suppliers and award the winner.
+  </Card>
+  <Card title="Workflows" icon="diagram-project" href="/concepts/workflows">
+    How workflow templates define the steps, gates, and approvals.
+  </Card>
+  <Card title="Demand intake" icon="comments" href="/guides/demand-intake">
+    Where engagements come from: the intake conversation and canvas.
+  </Card>
+  <Card title="Administration" icon="gear" href="/guides/administration">
+    Configure the workflow templates engagements run on.
+  </Card>
+</CardGroup>

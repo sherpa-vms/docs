@@ -1,0 +1,111 @@
+---
+title: "Background jobs"
+description: "How sherpa runs durable, event-driven background work with Inngest: the supplier distribution waterfall, workflow engine, data syncs, evaluations, and title generation, plus the patterns that make it exactly-once where it counts."
+---
+
+A lot of what sherpa does can't happen inside a single HTTP request: releasing an opportunity to suppliers over hours, calling external systems, running AI agents, waiting for humans. This work runs as **background jobs** on **Inngest**.
+
+## The event-driven, durable model
+
+Inngest is an event-driven, durable orchestrator. sherpa uses it because its properties match what this domain needs:
+
+<CardGroup cols={2}>
+  <Card title="Durable state" icon="floppy-disk">
+    Each function's progress is persisted in PostgreSQL. A job midway through a multi-hour waterfall survives deploys and restarts.
+  </Card>
+  <Card title="Retries with backoff" icon="rotate">
+    Individual steps retry automatically with backoff, so a transient failure in an external call doesn't lose the whole job.
+  </Card>
+  <Card title="Event-triggered" icon="bolt">
+    Jobs are triggered by events via `inngest.send()`, or spawned as child jobs from a parent. Producers don't need to know who consumes.
+  </Card>
+  <Card title="Long delays are first-class" icon="hourglass-half">
+    A function can wait minutes or hours between steps without holding a connection, which tiered release windows and SLA timers need.
+  </Card>
+</CardGroup>
+
+This work involves long delays, external calls, and points where exactly-once matters. Cron scripts and ad-hoc queues would mean re-implementing retries, timers, and idempotency by hand. Inngest provides them, and sherpa adds a transactional outbox and idempotency keys where correctness demands it.
+
+## Major job families
+
+### 1. Supplier distribution waterfall
+
+The main background job. When an engagement reaches **sourcing**, a distribution function releases the requisition to suppliers **tier by tier**.
+
+<Steps>
+  <Step title="Release a tier" icon="layer-group">
+    The function releases the current tier and **notifies that tier's targets** that a new opportunity is available.
+  </Step>
+  <Step title="Wait" icon="clock">
+    It waits `releaseAfterMinutes` before opening the next tier, giving earlier tiers a head start.
+  </Step>
+  <Step title="Track engagement" icon="chart-line">
+    Throughout, it tracks **opens and fills** and honors **manual control commands** such as `halt` and `mark-filled`.
+  </Step>
+  <Step title="Re-release when needed" icon="arrows-rotate">
+    A re-release opens a **new monotonic release cycle** with fresh tier windows, so a second pass is cleanly separated from the first.
+  </Step>
+</Steps>
+
+The design splits a **config plane** from an **execution plane**:
+
+| Plane | Entities | Purpose |
+| --- | --- | --- |
+| Config | strategies, tiers, targets | The reusable rules: who's in which tier, and the delays between them |
+| Execution | releases, release-tiers, release-targets, release-events, control-commands | The record of an actual run against one engagement |
+
+See [Suppliers & sourcing](/concepts/suppliers-and-sourcing) for the product-level view of tiered distribution.
+
+### 2. Workflow engine functions
+
+The [workflow engine](/architecture/workflow-engine) is itself a set of Inngest functions: `instantiate-workflow`, `run-phase`, `workflow-actions-fanin`, `event-publisher`, and the overdue cron and consumer. These orchestrate an engagement's steps and actions after intake. Full detail is on that page.
+
+### 3. Sync workflows
+
+Jobs that bring external data into sherpa and keep it current:
+
+- **Org / supplier data sync**: for example, pulling structure and people from an external **HRIS**.
+- **Knowledge-base ingestion**: loading source material for retrieval.
+- **Notion sync**: keeping linked Notion content in step.
+
+### 4. Eval workflows
+
+Jobs that run the **classification** and **compliance** agents against **test datasets**, capturing outputs and **traces** for evaluation. This is how sherpa measures agent quality offline before changes ship. See [Classification engine](/ai/classification-engine).
+
+### 5. Title generation pipeline
+
+Generates and curates **job titles** and computes their **embeddings**, which feed the **classification prior**: the statistical baseline the classifier starts from for a given kind of role.
+
+## Reliability patterns
+
+Inngest's durability isn't enough on its own; a redelivered event or a double-submit still needs to be safe. sherpa adds two patterns:
+
+<CardGroup cols={2}>
+  <Card title="Transactional outbox" icon="paper-plane">
+    Critical events (notably workflow step state changes) are written to an outbox in the same transaction as the business write, then drained and published once. This gives an **exactly-once effect** on the paths that carry it. See [the workflow engine](/architecture/workflow-engine#exactly-once-via-a-transactional-outbox).
+  </Card>
+  <Card title="Idempotency keys" icon="fingerprint">
+    Critical operations such as **intake submit** carry an idempotency key, so a retried or duplicated request produces one result rather than two engagements.
+  </Card>
+</CardGroup>
+
+<Note>
+Background jobs run under explicit tenant contexts. A job scoped to a known organization runs inside `withOrgContext` so [Row-Level Security](/architecture/security) still applies. Durable work is never a way around tenant isolation.
+</Note>
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Suppliers & sourcing" icon="handshake" href="/concepts/suppliers-and-sourcing">
+    The product view of tiered supplier distribution.
+  </Card>
+  <Card title="The workflow engine" icon="diagram-project" href="/architecture/workflow-engine">
+    The engine functions and the transactional outbox in depth.
+  </Card>
+  <Card title="Classification engine" icon="robot" href="/ai/classification-engine">
+    The AI that eval workflows and the title pipeline support.
+  </Card>
+  <Card title="Security & multi-tenancy" icon="lock" href="/architecture/security">
+    How jobs run under tenant-scoped contexts.
+  </Card>
+</CardGroup>

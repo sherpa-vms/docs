@@ -1,33 +1,42 @@
 ---
-title: 'Introduction'
-description: 'Example section for showcasing API endpoints'
+title: "API reference"
+description: "The sherpa REST API for engagements, suppliers, workers, and more."
 ---
 
+sherpa exposes a REST API for integrating with your HRIS, ERP, procurement, or internal tooling. This reference is generated from sherpa's OpenAPI specification, so it stays in sync with the live API.
+
+## Base URL
+
+```
+https://api.sherpahq.ai
+```
+
 <Note>
-  If you're not looking to build API reference documentation, you can delete
-  this section by removing the api-reference folder.
+The host depends on your environment. Confirm your production and staging URLs with your sherpa contact.
 </Note>
 
-## Welcome
+## Conventions
 
-There are two ways to build API documentation: [OpenAPI](https://mintlify.com/docs/api-playground/openapi/setup) and [MDX components](https://mintlify.com/docs/api-playground/mdx/configuration). For the starter kit, we are using the following OpenAPI specification.
+- **Format.** Requests and responses are JSON. Send `Content-Type: application/json`.
+- **Authentication.** Every request carries a bearer token. See [Authentication](/api-reference/authentication).
+- **Multi-tenancy.** Credentials are scoped to your organization or supplier. The API returns only data your identity can see. There is no cross-tenant access.
+- **Errors.** Standard HTTP status codes with a JSON body. `4xx` is a client error (bad input, auth, permissions); `5xx` is a server error.
+- **Pagination.** List endpoints are paginated. See each endpoint's parameters for page/cursor and limit.
 
-<Card
-  title="Plant Store Endpoints"
-  icon="leaf"
-  href="https://github.com/mintlify/starter/blob/main/api-reference/openapi.json"
->
-  View the OpenAPI specification file
-</Card>
+## What you can do
 
-## Authentication
+The API mirrors the product's domains: engagements and intake, suppliers and workers, cost centers and legal entities, document templates, supplier distribution, workflows, and compliance retrieval. Browse the **Endpoints** group for the full list with request and response schemas.
 
-All API endpoints are authenticated using Bearer tokens and picked up from the specification file.
+## Getting started
 
-```json
-"security": [
-  {
-    "bearerAuth": []
-  }
-]
-```
+<Steps>
+  <Step title="Create an API key">
+    An admin generates a key in **Settings → API keys**. Treat it like a password.
+  </Step>
+  <Step title="Authenticate your requests">
+    Send the key as a bearer token on every request. See [Authentication](/api-reference/authentication).
+  </Step>
+  <Step title="Call an endpoint">
+    Try a read-only endpoint first, such as listing suppliers, to confirm your credentials work.
+  </Step>
+</Steps>

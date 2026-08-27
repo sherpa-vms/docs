@@ -1,48 +1,86 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "Sherpa",
+  "description": "Documentation for Sherpa — the AI Operating System for External Workforce Management. AI agents that run your external workforce program end to end.",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#316C5A",
+    "light": "#36DB99",
+    "dark": "#1C2D22"
+  },
+  "fonts": {
+    "heading": {
+      "family": "Oceanic Text",
+      "weight": 700,
+      "source": "/fonts/oceanic-text-bold.woff2",
+      "format": "woff2"
+    },
+    "body": {
+      "family": "GT America",
+      "weight": 400,
+      "source": "/fonts/gt-america-standard-regular.woff2",
+      "format": "woff2"
+    }
   },
   "favicon": "/favicon.svg",
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
             "group": "Getting started",
             "pages": [
               "index",
               "quickstart",
-              "development"
+              "concepts/glossary"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Core concepts",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "concepts/engagement-lifecycle",
+              "concepts/classification",
+              "concepts/compliance",
+              "concepts/suppliers-and-sourcing",
+              "concepts/workflows"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Using Sherpa",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "guides/demand-intake",
+              "guides/engagements",
+              "guides/sourcing",
+              "guides/administration"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "For suppliers",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "suppliers/overview",
+              "suppliers/opportunities",
+              "suppliers/workers"
+            ]
+          },
+          {
+            "group": "How the AI works",
+            "pages": [
+              "ai/overview",
+              "ai/demand-intake-agent",
+              "ai/classification-engine",
+              "ai/reclassification",
+              "ai/compliance-evaluation"
+            ]
+          },
+          {
+            "group": "Platform & architecture",
+            "pages": [
+              "architecture/overview",
+              "architecture/security",
+              "architecture/workflow-engine",
+              "architecture/background-jobs",
+              "architecture/data-model"
             ]
           }
         ]
@@ -51,19 +89,15 @@
         "tab": "API reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Overview",
             "pages": [
-              "api-reference/introduction"
+              "api-reference/introduction",
+              "api-reference/authentication"
             ]
           },
           {
-            "group": "Endpoint examples",
-            "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
-            ]
+            "group": "Endpoints",
+            "openapi": "/api-reference/openapi.json"
           }
         ]
       }
@@ -71,19 +105,14 @@
     "global": {
       "anchors": [
         {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
+          "anchor": "Product",
+          "href": "https://sherpahq.ai",
+          "icon": "globe"
         },
         {
-          "anchor": "Community",
-          "href": "https://mintlify.com/community",
-          "icon": "slack"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
+          "anchor": "Status",
+          "href": "https://sherpahq.ai",
+          "icon": "signal"
         }
       ]
     }
@@ -96,20 +125,18 @@
     "links": [
       {
         "label": "Support",
-        "href": "mailto:hi@mintlify.com"
+        "href": "mailto:help@sherpahq.ai"
       }
     ],
     "primary": {
       "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
+      "label": "Open Sherpa",
+      "href": "https://app.sherpahq.ai"
     }
   },
   "footer": {
     "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
+      "linkedin": "https://linkedin.com/company/sherpa"
     }
   }
 }
